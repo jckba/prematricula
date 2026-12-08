@@ -26,14 +26,13 @@ class UpdateSchedulePreference
 
     private function update(PreEnrollmentDetail $detail, SchedulePreference $preference): PreEnrollmentDetail
     {
-        $detail->load(
-            'preEnrollmentRequest.academicPeriod'
-        );
+        $detail->load(['preEnrollmentRequest.student', 'preEnrollmentRequest.academicPeriod']);
 
         $request = $detail->preEnrollmentRequest;
 
         $this->periodValidator->validate(
-            $request->academicPeriod
+            $request->academicPeriod,
+            $request->student
         );
 
         if (! $this->editing->allowed($request)) {

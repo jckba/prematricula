@@ -53,6 +53,8 @@ class RecordPreEnrollmentRevision
         return [
             'schema_version' => 2, 'estado' => PreEnrollmentStatus::ENVIADA->value,
             'institution' => ['university' => config('institution.university'), 'school' => config('institution.school')],
+            'sede' => ['id' => $request->student->campus->id, 'codigo' => $request->student->campus->codigo->value,
+                'nombre' => $request->student->campus->nombre],
             'student_id' => $request->student_id, 'academic_period_id' => $request->academic_period_id,
             'estudiante' => $request->student->only(['id', 'codigo_universitario', 'nombres', 'apellidos']),
             'periodo' => ['id' => $request->academicPeriod->id, 'codigo' => $request->academicPeriod->codigo,

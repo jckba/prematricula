@@ -7,14 +7,19 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ListPreEnrollmentsRequest;
 use App\Http\Resources\PreEnrollmentResource;
 use App\Models\PreEnrollmentRequest;
+use App\Services\CampusContext;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class PreEnrollmentController extends Controller
 {
     public function index(
-        ListPreEnrollmentsRequest $request
+        ListPreEnrollmentsRequest $request,
+        CampusContext $campuses
     ): AnonymousResourceCollection {
         $query = PreEnrollmentRequest::query()
+            ->whereHas('student', fn ($query) => $query->where('campus_id', $campuses->fromRequest($request)->id))
+            ->whereHas('academicPeriod', fn ($query) => $query->where('campus_id', $campuses->fromRequest($request)->id))
             ->with([
                 'student',
                 'academicPeriod',
@@ -40,8 +45,12 @@ class PreEnrollmentController extends Controller
     }
 
     public function show(
-        PreEnrollmentRequest $preEnrollment
+        Request $request,
+        PreEnrollmentRequest $preEnrollment,
+        CampusContext $campuses
     ): PreEnrollmentResource {
+        abort_unless($preEnrollment->student->campus_id === $campuses->fromRequest($request)->id &&
+            $preEnrollment->academicPeriod->campus_id === $campuses->fromRequest($request)->id, 404);
         $preEnrollment->load([
             'student',
             'academicPeriod',

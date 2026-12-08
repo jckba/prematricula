@@ -7,6 +7,95 @@ info:
 security:
 - bearerAuth: []
 paths:
+  /api/v1/campuses:
+    get:
+      operationId: listCampuses
+      summary: Consultar códigos y nombres de sede disponibles
+      description: Catálogo público mínimo para el formulario de registro. No habilita acceso académico.
+      security: []
+      responses:
+        '200':
+          description: Sedes disponibles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Campus'
+  /api/v1/coordinator/campus-summary:
+    get:
+      operationId: campusSummary
+      summary: Resumen de estudiantes de una sede
+      description: campus acepta CENTRAL o VALLE y por omisión usa CENTRAL. Las métricas del periodo son null si no hay periodo aplicable.
+      parameters:
+      - name: campus
+        in: query
+        schema:
+          type: string
+          enum: [CENTRAL, VALLE]
+          default: CENTRAL
+      - name: academic_period_id
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Indicadores distintos por estudiante; no representan el padrón oficial universitario
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      sede:
+                        $ref: '#/components/schemas/Campus'
+                      periodo_disponible:
+                        type: boolean
+                      periodo:
+                        oneOf:
+                        - type: object
+                          properties:
+                            id:
+                              type: integer
+                            codigo:
+                              type: string
+                            estado:
+                              type: string
+                            fecha_inicio:
+                              type: string
+                              format: date
+                            fecha_fin:
+                              type: string
+                              format: date
+                        - type: 'null'
+                      estudiantes_registrados:
+                        type: integer
+                      estudiantes_activos:
+                        type: integer
+                      estudiantes_inactivos:
+                        type: integer
+                      prematriculas_enviadas:
+                        type: [integer, 'null']
+                      borradores:
+                        type: [integer, 'null']
+                      corrigiendo_prematricula_enviada:
+                        type: [integer, 'null']
+                      activos_sin_prematricula_registrada:
+                        type: [integer, 'null']
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /api/v1/login:
     post:
       operationId: login
@@ -257,6 +346,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/courses/{course}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - $ref: '#/components/parameters/CourseId'
     patch:
       operationId: updateCourse
@@ -299,6 +389,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/curriculum/template:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: curriculumTemplate
       summary: Descargar plantilla XLSX; exclusivo para coordinadores
@@ -328,6 +420,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/curriculum/validate:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     post:
       operationId: validateCurriculum
       summary: Validar XLSX sin persistir; exclusivo para coordinadores
@@ -371,6 +465,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/curriculum/import:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     post:
       operationId: importCurriculum
       summary: Confirmar importación transaccional; exclusivo para coordinadores
@@ -436,6 +532,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/curriculum/export:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: exportCurriculum
       summary: Exportar malla XLSX; exclusivo para coordinadores
@@ -598,6 +696,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     post:
       operationId: createAcademicPeriod
       summary: Crear período; coordinador
@@ -648,6 +748,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: period
       in: path
       required: true
@@ -735,6 +836,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/windows:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: period
       in: path
       required: true
@@ -787,6 +889,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/students:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: searchAcademicStudents
       summary: Buscar estudiantes con identidad académica mínima
@@ -894,6 +998,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/students/{student}/academic:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: consultStudentAcademicRecord
       summary: Consultar situación académica por código universitario exacto
@@ -990,6 +1096,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/demand:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: academicDemand
       summary: Demanda registrada y validada por curso
@@ -1134,6 +1242,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/summary:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: academicDemandSummary
       summary: Resumen de alumnos por período y demanda por ciclo
@@ -1226,6 +1336,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/demand/export:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: exportAcademicDemand
       summary: Exportar demanda a CSV
@@ -1345,6 +1457,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/demand/courses/{course}/students:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: academicCourseInterestedStudents
       summary: Alumnos interesados de la revisión vigente por curso y período
@@ -1503,6 +1617,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-history:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: listAcademicHistory
       summary: Consultar resultados oficiales; coordinador
@@ -1556,6 +1672,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-history/template:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: academicHistoryTemplate
       summary: Plantilla XLSX de resultados; coordinador
@@ -1585,6 +1703,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-history/validate:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     post:
       operationId: validateAcademicHistory
       summary: Validación previa XLSX sin persistencia; coordinador
@@ -1636,6 +1756,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-history/import:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     post:
       operationId: importAcademicHistory
       summary: Confirmación transaccional y auditada; coordinador
@@ -1697,6 +1819,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-history/imports:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: listAcademicHistoryImports
       summary: Lotes de auditoría; coordinador
@@ -1740,6 +1864,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-history/imports/{import}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: import
       in: path
       required: true
@@ -2414,6 +2539,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/pre-enrollments/{preEnrollment}/revisions:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: preEnrollment
       in: path
       required: true
@@ -2465,6 +2591,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/pre-enrollments/{preEnrollment}/receipt:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: preEnrollment
       in: path
       required: true
@@ -2505,6 +2632,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/pre-enrollments/{preEnrollment}/revisions/{revision}/receipt:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: preEnrollment
       in: path
       required: true
@@ -2550,6 +2678,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/pre-enrollments:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: listRegisteredPreEnrollments
       summary: Consultar registros, no una bandeja de aprobación
@@ -2595,6 +2725,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/pre-enrollments/{preEnrollment}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: preEnrollment
       in: path
       required: true
@@ -2639,6 +2770,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/teachers:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: listTeachers
       tags:
@@ -2800,6 +2933,7 @@ paths:
               - apellidos
   /api/v1/coordinator/teachers/{teacher}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: teacher
       in: path
       required: true
@@ -3044,6 +3178,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/teaching-assignments:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: listTeachingAssignments
       tags:
@@ -3218,6 +3354,7 @@ paths:
               additionalProperties: false
   /api/v1/coordinator/teaching-assignments/{assignment}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: assignment
       in: path
       required: true
@@ -3461,6 +3598,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/teaching-assignments/{assignment}/history:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: assignment
       in: path
       required: true
@@ -3531,6 +3669,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/teaching-load:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: period
       in: path
       required: true
@@ -3579,6 +3718,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/teaching-load/teachers:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: period
       in: path
       required: true
@@ -3680,6 +3820,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/teaching-load/courses:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: period
       in: path
       required: true
@@ -3780,6 +3921,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/teaching-load/teachers/{teacher}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: period
       in: path
       required: true
@@ -3867,6 +4009,7 @@ paths:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/academic-periods/{period}/teaching-load/courses/{course}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: period
       in: path
       required: true
@@ -3953,6 +4096,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
   /api/v1/coordinator/accounts:
+    parameters:
+    - $ref: '#/components/parameters/CampusContext'
     get:
       operationId: listStudentAccounts
       summary: Listar cuentas estudiantiles
@@ -4080,6 +4225,7 @@ paths:
               additionalProperties: false
   /api/v1/coordinator/accounts/{account}:
     parameters:
+    - $ref: '#/components/parameters/CampusContext'
     - name: account
       in: path
       required: true
@@ -4257,12 +4403,32 @@ components:
       schema:
         type: integer
         minimum: 1
+    CampusContext:
+      name: campus
+      in: query
+      required: false
+      description: Código estable de sede para coordinación; CENTRAL se usa si se omite.
+      schema:
+        type: string
+        enum: [CENTRAL, VALLE]
+        default: CENTRAL
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: Sanctum
   schemas:
+    Campus:
+      type: object
+      required: [id, codigo, nombre]
+      properties:
+        id:
+          type: integer
+        codigo:
+          type: string
+          enum: [CENTRAL, VALLE]
+        nombre:
+          type: string
     Teacher:
       type: object
       properties:
@@ -4588,6 +4754,8 @@ components:
         creditos_maximos:
           type: integer
           minimum: 0
+        sede:
+          $ref: '#/components/schemas/Campus'
       required:
       - codigo_universitario
       - nombres
@@ -4917,7 +5085,7 @@ components:
           - PREMATRICULA
           - EN_CURSO
           - CERRADO
-      description: No aceptar autor ni fechas heredadas; las fechas de clases son independientes de ventanas.
+      description: La sede se resuelve desde query campus para coordinación y no se recibe en el body. No aceptar autor ni fechas heredadas; las fechas de clases son independientes de ventanas.
     AcademicPeriod:
       type: object
       required:
@@ -4934,6 +5102,8 @@ components:
           type: integer
         codigo:
           type: string
+        sede:
+          $ref: '#/components/schemas/Campus'
         estado:
           type: string
         fecha_inicio:
@@ -5049,6 +5219,8 @@ components:
               type: integer
             codigo:
               type: string
+            sede:
+              $ref: '#/components/schemas/Campus'
         nota_final:
           type:
           - string
@@ -5140,6 +5312,8 @@ components:
       properties:
         id:
           type: integer
+        sede:
+          $ref: '#/components/schemas/Campus'
         created_by:
           type: integer
         sha256:
@@ -5270,6 +5444,8 @@ components:
               type: integer
             codigo:
               type: string
+            sede:
+              $ref: '#/components/schemas/Campus'
         estudiante:
           type: object
           properties:
@@ -5281,6 +5457,8 @@ components:
               type: string
             apellidos:
               type: string
+            sede:
+              $ref: '#/components/schemas/Campus'
         detalles:
           type: array
           items:
@@ -5573,6 +5751,24 @@ components:
           - SECRETARIA
           - null
           description: Nulo para estudiantes y coordinadores anteriores sin cargo confirmado.
+        estudiante:
+          oneOf:
+          - type: object
+            properties:
+              id:
+                type: integer
+              codigo_universitario:
+                type: string
+              nombres:
+                type: string
+              apellidos:
+                type: string
+              estado:
+                type: string
+                enum: [ACTIVO, INACTIVO]
+              sede:
+                $ref: '#/components/schemas/Campus'
+          - type: 'null'
     Message:
       type: object
       required:

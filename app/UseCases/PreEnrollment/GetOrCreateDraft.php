@@ -32,7 +32,7 @@ class GetOrCreateDraft
 
     private function get(Student $student, AcademicPeriod $period): PreEnrollmentRequest
     {
-        $this->periodValidator->validate($period->refresh());
+        $this->periodValidator->validate($period->refresh(), $student->refresh());
 
         $request = PreEnrollmentRequest::query()
             ->where('student_id', $student->id)

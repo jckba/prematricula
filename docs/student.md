@@ -1,5 +1,9 @@
 # Prematrícula del Estudiante — API v1
 
+## Sede del estudiante
+
+La sede deriva del Student del usuario autenticado. El cliente no selecciona sede para las operaciones académicas, y manipular query, body o IDs de periodo no puede cambiar ese contexto. `/me` y resources académicos incluyen `sede` con `id`, `codigo` y `nombre`. Los estudiantes de VALLE creados por autorregistro permanecen INACTIVOS hasta validación administrativa; las prematrículas y revisiones históricas continúan disponibles conforme a autorización y sede.
+
 La prematrícula es un registro, no una solicitud de aprobación individual. Para nuevas solicitudes: **BORRADOR → ENVIADA**. ENVIADA significa que el backend registró satisfactoriamente el envío y su constancia. No hay aprobación/rechazo posterior.
 
 Todas las operaciones requieren Sanctum, cuenta y perfil estudiantil activos. Solo se accede a recursos propios; un ID ajeno devuelve 404. Ningún cuerpo puede elegir otro estudiante o modificar fechas de ventanas.

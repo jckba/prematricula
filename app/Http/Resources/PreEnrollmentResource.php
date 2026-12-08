@@ -34,6 +34,7 @@ class PreEnrollmentResource extends JsonResource
             'periodo' => [
                 'id' => $this->academicPeriod->id,
                 'codigo' => $this->academicPeriod->codigo,
+                'sede' => ['id' => $this->academicPeriod->campus->id, 'codigo' => $this->academicPeriod->campus->codigo->value, 'nombre' => $this->academicPeriod->campus->nombre],
             ],
 
             'estudiante' => [
@@ -41,6 +42,7 @@ class PreEnrollmentResource extends JsonResource
                 'codigo_universitario' => $this->student->codigo_universitario,
                 'nombres' => $this->student->nombres,
                 'apellidos' => $this->student->apellidos,
+                'sede' => ['id' => $this->student->campus->id, 'codigo' => $this->student->campus->codigo->value, 'nombre' => $this->student->campus->nombre],
             ],
 
             'detalles' => PreEnrollmentDetailResource::collection(

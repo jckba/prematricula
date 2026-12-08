@@ -20,6 +20,10 @@ Los endpoints de consulta también emplean agregados SQL y cargas anticipadas. N
 
 ## Tecnologías
 
+### Dominio multisede
+
+`Campus` mantiene las relaciones uno-a-muchos con `Student` y `AcademicPeriod`; `CampusCode` representa CENTRAL y VALLE. `CampusContext` y `ResolveCampusContext` derivan la sede del perfil del estudiante, o toman `campus` de query string para el coordinador autorizado (CENTRAL por defecto). No existe global scope por sede. La unicidad de periodos es por `(campus_id, codigo)` y todas las operaciones académicas validan su correspondencia con el estudiante. Cursos y prerrequisitos son un catálogo compartido.
+
 - PHP 8.4.1+, Laravel 13.34 y Sanctum 4.
 - PostgreSQL: JSONB, restricciones, claves foráneas, agregados, bloqueos de filas y asesores.
 - `shuchkin/simplexlsx` y `simplexlsxgen`: lectura y generación XLSX, con inspección previa del ZIP/XML.

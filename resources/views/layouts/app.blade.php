@@ -37,6 +37,11 @@
                     <span class="institution-name">Universidad Nacional de Trujillo</span>
                     <div class="institution-service"><strong>Sistema de Prematrícula</strong><nav aria-label="Sección actual"><span id="breadcrumb">Inicio</span></nav></div>
                 </div>
+                <span id="campus-badge" class="campus-badge" hidden></span>
+            </div>
+            <div id="campus-switcher" class="campus-switcher" role="group" aria-label="Sede de trabajo" hidden>
+                <span class="campus-switcher-label">Sede</span>
+                <div id="campus-switcher-options" class="campus-switcher-options" role="radiogroup" aria-label="Seleccionar sede"></div>
             </div>
             <div class="user-menu">
                 <button id="user-menu-toggle" class="user-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu-panel" aria-label="Menú de usuario">

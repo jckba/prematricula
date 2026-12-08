@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AcademicHistoryStatus;
 use App\Models\AcademicHistory;
 use App\Models\AcademicPeriod;
+use App\Models\Campus;
 use App\Models\Course;
 use App\Models\Student;
 use Illuminate\Support\Facades\Validator;
@@ -17,17 +18,18 @@ class AcademicHistoryImportValidator
     /** @param list<array<string, mixed>> $rawRows
      * @return array{valid: bool, history_fingerprint: string, summary: array<string, int>, errors: list<array<string, mixed>>, changes: list<array<string, mixed>>, rows: list<array<string, mixed>>}
      */
-    public function validate(array $rawRows): array
+    public function validate(array $rawRows, ?Campus $campus = null): array
     {
+        $campus ??= app(CampusContext::class)->central();
         $students = Student::query()->whereIn('codigo_universitario', $this->codes($rawRows, 'codigo_universitario'))->orderBy('id')->lockForUpdate()->get()->keyBy('codigo_universitario');
         $courses = Course::query()->whereIn('codigo', $this->codes($rawRows, 'codigo_curso'))->orderBy('id')->lockForUpdate()->get()->keyBy('codigo');
-        $periods = AcademicPeriod::query()->whereIn('codigo', $this->codes($rawRows, 'codigo_periodo'))->orderBy('id')->lockForUpdate()->get()->keyBy('codigo');
+        $periods = AcademicPeriod::query()->where('campus_id', $campus->id)->whereIn('codigo', $this->codes($rawRows, 'codigo_periodo'))->orderBy('id')->lockForUpdate()->get()->keyBy('codigo');
         $triples = [];
         foreach ($rawRows as $raw) {
             $student = is_string($raw['codigo_universitario'] ?? null) ? $students->get(trim($raw['codigo_universitario'])) : null;
             $course = is_string($raw['codigo_curso'] ?? null) ? $courses->get(trim($raw['codigo_curso'])) : null;
             $period = is_string($raw['codigo_periodo'] ?? null) ? $periods->get(trim($raw['codigo_periodo'])) : null;
-            if ($student !== null && $course !== null && $period !== null) {
+            if ($student !== null && $student->campus_id === $campus->id && $course !== null && $period !== null) {
                 $triples[$student->id.':'.$course->id.':'.$period->id] = [$student->id, $course->id, $period->id];
             }
         }
@@ -39,7 +41,7 @@ class AcademicHistoryImportValidator
         $changes = [];
         $seen = [];
         $summary = ['created' => 0, 'updated' => 0, 'unchanged' => 0];
-        $snapshot = [];
+        $snapshot = ['campus_id' => $campus->id];
 
         foreach ($rawRows as $raw) {
             $number = $raw['row'];
@@ -74,9 +76,16 @@ class AcademicHistoryImportValidator
             }
             $references = ['codigo_universitario' => $students->get($raw['codigo_universitario']),
                 'codigo_curso' => $courses->get($raw['codigo_curso']), 'codigo_periodo' => $periods->get($raw['codigo_periodo'])];
+            $studentOutsideCampus = $references['codigo_universitario'] !== null && $references['codigo_universitario']->campus_id !== $campus->id;
+            if ($studentOutsideCampus) {
+                $errors[] = ['row' => $number, 'column' => 'codigo_universitario', 'message' => 'El estudiante no pertenece a la sede seleccionada.'];
+                $references['codigo_universitario'] = null;
+            }
             foreach ($references as $field => $model) {
                 if ($model === null) {
-                    $errors[] = ['row' => $number, 'column' => $field, 'message' => 'No existe el registro indicado por '.$field.'.'];
+                    if (! ($field === 'codigo_universitario' && $studentOutsideCampus)) {
+                        $errors[] = ['row' => $number, 'column' => $field, 'message' => 'No existe el registro indicado por '.$field.' en la sede seleccionada.'];
+                    }
                 }
             }
             if (in_array(null, $references, true)) {

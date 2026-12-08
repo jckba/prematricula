@@ -1,8 +1,8 @@
-﻿import { api } from './api';
+import { api } from './api';
 import { escape as esc, label, table, pagination, flash, showError, confirmAction, icon } from './ui';
 
 /** embedded: true para mostrarlo dentro de una ventana (sin panel ni título propios; el título lo pone la ventana). */
-export async function renderImport(root, kind, signal, { embedded = false } = {}) {
+export async function renderImport(root, kind, signal, { embedded = false, request: contextualRequest = null, campusName = null } = {}) {
     const history = kind === 'history';
     const path = history ? '/coordinator/academic-history' : '/coordinator/curriculum';
     let file = null;
@@ -10,7 +10,7 @@ export async function renderImport(root, kind, signal, { embedded = false } = {}
     let page = 1;
     let pending = false;
     const active = () => root.isConnected && !signal?.aborted;
-    const request = (suffix, options = {}) => api(path + suffix, { ...options, signal });
+    const request = (suffix, options = {}) => contextualRequest ? contextualRequest(path + suffix, options) : api(path + suffix, { ...options, signal });
     // Malla en ventana: 3 pasos cortos (descargar, subir, confirmar).
     const guided = embedded && !history;
     // Opción de descarga: botón + una línea que dice para qué sirve (mínima carga cognitiva).
@@ -28,6 +28,7 @@ export async function renderImport(root, kind, signal, { embedded = false } = {}
             '<div class="toolbar"><button type="button" class="btn btn-secondary" data-import="template">Descargar plantilla XLSX</button>' +
             (!history ? '<button type="button" class="btn btn-secondary" data-import="export">Exportar malla XLSX</button>' : '') + '</div>';
     root.innerHTML = '<section class="' + (embedded ? 'import-embedded' : 'panel') + '">' + (embedded ? '' : '<h2>' + (history ? 'Importar resultados oficiales' : 'Importar malla curricular') + '</h2>') +
+        (history && campusName ? '<p class="notice notice-info">Sede de destino: <strong>' + esc(campusName) + '</strong>. Valida y confirma el archivo sin cambiar de sede.</p>' : '') +
         intro +
         '<form data-import-form>' + (guided
             // Selector propio: muestra claramente si ya hay un archivo cargado (nombre, tamaño y opción de cambiarlo).
@@ -95,6 +96,7 @@ export async function renderImport(root, kind, signal, { embedded = false } = {}
         event.preventDefault();
         if (pending || !form.reportValidity()) return;
         file = form.elements.file.files[0];
+        form.dataset.dirty = 'true';
         report = null;
         if (!file || !file.name.toLowerCase().endsWith('.xlsx') || file.size > 5 * 1024 * 1024) {
             showError(new Error('Seleccione un archivo .xlsx de hasta 5 MiB.'));
@@ -155,6 +157,7 @@ export async function renderImport(root, kind, signal, { embedded = false } = {}
             report = null;
             file = null;
             form.reset();
+            delete form.dataset.dirty;
             flash(response.message || 'Importación completada.');
             root.dispatchEvent(new CustomEvent('academic:imported', { bubbles: true }));
         } catch (error) {

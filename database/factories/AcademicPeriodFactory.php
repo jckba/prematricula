@@ -3,7 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\AcademicPeriodStatus;
+use App\Enums\CampusCode;
 use App\Models\AcademicPeriod;
+use App\Models\Campus;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,6 +21,7 @@ class AcademicPeriodFactory extends Factory
     public function definition(): array
     {
         return [
+            'campus_id' => Campus::query()->where('codigo', CampusCode::CENTRAL->value)->value('id') ?? Campus::factory(),
             'codigo' => fake()->unique()->bothify('TEST-####-??'),
             'fecha_inicio' => now()->addMonth()->toDateString(),
             'fecha_fin' => now()->addMonths(5)->toDateString(),
@@ -26,6 +29,11 @@ class AcademicPeriodFactory extends Factory
             'fecha_fin_prematricula' => now()->addDay(),
             'estado' => AcademicPeriodStatus::PREMATRICULA,
         ];
+    }
+
+    public function forCampus(Campus $campus): static
+    {
+        return $this->state(fn (): array => ['campus_id' => $campus->id]);
     }
 
     public function closed(): static

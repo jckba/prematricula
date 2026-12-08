@@ -26,6 +26,14 @@ Solo el próximo período conocido respecto al período EN_CURSO puede operar co
 
 ## Elegibilidad, envío y corrección
 
+## Aislamiento por sede
+
+Los estudiantes y periodos de una operación deben pertenecer a la misma sede. El backend deriva la sede estudiantil del perfil autenticado y nunca del request. El coordinador autorizado usa `?campus=CENTRAL|VALLE` (por omisión CENTRAL); un código inválido responde 422 y recursos fuera del contexto responden 404. Periodos activos, siguiente periodo, ventanas, solicitudes, historiales, importaciones, demanda y estadísticas se limitan a esa sede. La malla curricular continúa compartida. La selección de sede no constituye autorización.
+
+El resumen administrativo cuenta perfiles del sistema, no matrícula universitaria oficial. Borradores iniciales, envíos y correcciones se presentan como estados operativos distintos. Si no hay periodo elegido o vigente, sus métricas dependientes devuelven null.
+
+Un registro público autodeclarado de VALLE queda INACTIVO tanto en User como en Student. Solo la revisión del coordinador y la activación de la cuenta dentro de contexto VALLE otorgan acceso. No se trasladan estudiantes existentes mediante el endpoint de cuentas.
+
 La malla es única y no tiene versiones de planes. Cursos adelantados se permiten por elegibilidad, sin imponer un límite de ciclo. No se puede seleccionar un curso inactivo, ya aprobado o actualmente en curso. Un prerrequisito aprobado habilita; EN_CURSO permite selección provisional; sin evidencia aprobada/en curso exige ajuste. Una aprobación anterior prevalece sobre intentos posteriores no aprobados; en otro caso se toma el intento anterior más reciente. Resultados futuros no habilitan períodos anteriores.
 
 Las notas y su estado oficial se importan: no se deriva aprobación mediante un umbral numérico inventado. La importación audita correcciones y revalida solicitudes de períodos no cerrados. Desactivar/reactivar un curso también revalida las solicitudes abiertas afectadas, sin reescribir snapshots ni PDF.

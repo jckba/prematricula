@@ -2,6 +2,7 @@ import { icon } from './ui';
 import { downloadXlsx } from './xlsx';
 import { context, shell, esc } from './coordinator-support';
 import { accounts, students, periods, curriculum, enrollments } from './coordinator-records';
+import { renderImport } from './imports';
 
 // ============================================================================
 // CONFIGURACIÓN MANUAL DE TAMAÑO DEL GRÁFICO (Edita estos valores a tu gusto)
@@ -113,12 +114,14 @@ async function dashboard(ctx, user) {
         '<div data-total-matriculados></div>' +
         '</div>' +
         '</section>' +
+        '<section class="campus-summary-section" aria-live="polite"><h2>Resumen de ' + esc(ctx.campusName) + '</h2><p class="campus-summary-disclaimer">Indicadores de perfiles y solicitudes registrados en el sistema; no representan el padr\u00f3n oficial de estudiantes matriculados.</p><div data-campus-summary class="campus-summary-grid"><p class="empty">Cargando indicadores\u2026</p></div></section>' +
         '<div data-demand-dashboard></div>' +
         modalHtml +
         lowerSections;
 
     const totalTarget = content.querySelector('[data-total-matriculados]');
     const demandTarget = content.querySelector('[data-demand-dashboard]');
+    const campusSummaryTarget = content.querySelector('[data-campus-summary]');
     const modal = content.querySelector('[data-threshold-modal]');
     const form = content.querySelector('[data-threshold-form]');
     const lowInput = form.querySelector('input[name="lowMax"]');
@@ -254,6 +257,31 @@ async function dashboard(ctx, user) {
     });
 
 
+    const renderCampusSummary = async periodId => {
+        campusSummaryTarget.setAttribute('aria-busy', 'true');
+        try {
+            const response = await ctx.request('/coordinator/campus-summary', { query: periodId ? { academic_period_id: periodId } : {} });
+            if (!ctx.current()) return;
+            const data = response.data || {};
+            const value = count => count === null || count === undefined || !Number.isFinite(Number(count)) ? 'No disponible' : Number(count).toLocaleString('es-PE');
+            const metrics = [
+                ['Estudiantes registrados', data.estudiantes_registrados, 'Perfiles Student de la sede'],
+                ['Estudiantes activos', data.estudiantes_activos, 'Estado de perfil ACTIVO'],
+                ['Estudiantes inactivos', data.estudiantes_inactivos, 'Estado de perfil INACTIVO'],
+                ['Prematr\u00edculas enviadas', data.prematriculas_enviadas, 'Estudiantes distintos \u00b7 per\u00edodo'],
+                ['Borradores', data.borradores, 'Sin env\u00edo previo \u00b7 per\u00edodo'],
+                ['En correcci\u00f3n', data.corrigiendo_prematricula_enviada, 'Enviadas que tienen correcci\u00f3n \u00b7 per\u00edodo'],
+                ['Activos sin prematr\u00edcula', data.activos_sin_prematricula_registrada, 'Sin solicitud \u00b7 per\u00edodo'],
+            ];
+            const periodText = data.periodo?.codigo ? 'Per\u00edodo ' + data.periodo.codigo : 'No hay un per\u00edodo aplicable';
+            campusSummaryTarget.innerHTML = '<p class="campus-summary-period">' + esc(periodText) + (data.periodo?.estado ? ' \u00b7 ' + esc(label(data.periodo.estado)) : '') + '</p>' + metrics.map(([title, count, note]) => '<article class="stat-card campus-summary-card"><h3>' + esc(title) + '</h3><strong>' + esc(value(count)) + '</strong><p>' + esc(note) + '</p></article>').join('') + (!data.periodo_disponible ? '<p class="notice notice-info campus-summary-empty">Esta sede a\u00fan no tiene un per\u00edodo acad\u00e9mico para mostrar m\u00e9tricas de prematr\u00edcula. <a href="#periods">Gestionar per\u00edodos</a></p>' : '');
+        } catch (error) {
+            if (ctx.current() && error.name !== 'AbortError') campusSummaryTarget.innerHTML = '<p class="notice">No se pudo cargar el resumen de la sede.</p>';
+        } finally {
+            if (ctx.current()) campusSummaryTarget.removeAttribute('aria-busy');
+        }
+    };
+
     const renderDemand = async periodId => {
         const ticket = ++demandTicket;
 
@@ -292,9 +320,13 @@ async function dashboard(ctx, user) {
 
     const periodFilter = content.querySelector('[data-demand-period]');
     if (periodFilter) {
-        periodFilter.addEventListener('change', () => renderDemand(periodFilter.value).catch(error => {
-            if (ctx.current()) demandTarget.innerHTML = '<p class="notice">' + esc(error.message) + '</p>';
-        }));
+        periodFilter.addEventListener('change', () => {
+            renderCampusSummary(periodFilter.value);
+            renderDemand(periodFilter.value).catch(error => {
+                if (ctx.current()) demandTarget.innerHTML = '<p class="notice">' + esc(error.message) + '</p>';
+            });
+        });
+        renderCampusSummary(periodFilter.value);
         renderDemand(periodFilter.value).catch(error => {
             if (ctx.current()) demandTarget.innerHTML = '<p class="notice">' + esc(error.message) + '</p>';
         });
@@ -405,7 +437,7 @@ async function demand(ctx) {
                 const generated = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
                 // Excel real (.xlsx) en lugar de CSV: se abre con columnas separadas en cualquier configuraci\u00F3n regional
                 // y con formato (t\u00EDtulo, encabezados en azul institucional, bordes, filtro y encabezado fijo).
-                downloadXlsx(`demanda-por-curso-${selectedPeriodText}-${suffix}.xlsx`, {
+                downloadXlsx(`demanda-${ctx.campus}-${selectedPeriodText}-${suffix}.xlsx`, {
                     sheetName: 'Demanda ' + selectedPeriodText,
                     title: 'Demanda acad\u00E9mica por curso',
                     subtitle: 'Per\u00EDodo ' + selectedPeriodText + ' \u00B7 ' + (selectedCycle === 'ALL' ? 'Todos los ciclos' : cycleText(selectedCycle)) + ' \u00B7 Generado el ' + generated,
@@ -476,7 +508,13 @@ async function demand(ctx) {
     }
 }
 
-const screens = { accounts, students, periods, curriculum, enrollments, demand };
+async function historyImport(ctx) {
+    shell(ctx, 'Importar historiales acad\u00e9micos', 'Importa resultados oficiales para ' + ctx.campusName + '. Revisa la sede antes de validar y confirmar el archivo.');
+    const target = ctx.root.querySelector('[data-content]');
+    await renderImport(target, 'history', ctx.signal, { request: (path, options) => ctx.request(path, options), campusName: ctx.campusName });
+}
+
+const screens = { accounts, students, periods, curriculum, enrollments, demand, 'history-import': historyImport };
 export async function render(section, root, user) {
     const ctx = context(root);
     const screen = screens[section];

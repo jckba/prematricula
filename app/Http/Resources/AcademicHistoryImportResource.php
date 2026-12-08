@@ -11,7 +11,9 @@ class AcademicHistoryImportResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return ['id' => $this->id, 'created_by' => $this->created_by, 'sha256' => $this->sha256,
+        return ['id' => $this->id, 'created_by' => $this->created_by,
+            'sede' => $this->whenLoaded('campus', fn () => ['id' => $this->campus->id, 'codigo' => $this->campus->codigo->value, 'nombre' => $this->campus->nombre]),
+            'sha256' => $this->sha256,
             'motivo' => $this->motivo, 'summary' => $this->summary,
             'created_at' => $this->created_at?->toISOString(),
             'changes' => $this->whenLoaded('changes', fn () => $this->changes->map(fn ($change): array => [

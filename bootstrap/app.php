@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\RequireStudentProfile;
+use App\Http\Middleware\ResolveCampusContext;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'student.profile' => RequireStudentProfile::class,
             'user.active' => EnsureActiveUser::class,
+            'campus.context' => ResolveCampusContext::class,
         ]);
 
     })

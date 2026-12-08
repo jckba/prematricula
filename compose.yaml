@@ -1,0 +1,29 @@
+services:
+  database:
+    image: mariadb:12.3.4
+    container_name: prematricula-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${LOCAL_DB_ROOT_PASSWORD:?Set LOCAL_DB_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: prematricula_local
+      MARIADB_USER: prematricula_local
+      MARIADB_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD in .env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --sql-mode=NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+      - --event-scheduler=OFF
+    ports:
+      - 127.0.0.1:3307:3306
+    volumes:
+      - prematricula-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  prematricula-db-data:
+    name: prematricula-db-data

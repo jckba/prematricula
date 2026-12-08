@@ -23,7 +23,10 @@ class StartPreEnrollmentCorrection
     public function __invoke(PreEnrollmentRequest $request): PreEnrollmentRequest
     {
         return $this->lock->transaction(function () use ($request): PreEnrollmentRequest {
-            $request->refresh()->load('academicPeriod');
+            $request->refresh()->load(['student', 'academicPeriod']);
+            if ($request->student->campus_id !== $request->academicPeriod->campus_id) {
+                throw new DomainException('El estudiante y el periodo académico pertenecen a sedes diferentes.');
+            }
             $window = $this->windows->forPeriod($request->academicPeriod);
             $resuming = $request->estado === PreEnrollmentStatus::BORRADOR && $request->correction_window_id !== null;
             if ($window?->tipo !== PreEnrollmentWindowType::EXTRAORDINARIA ||

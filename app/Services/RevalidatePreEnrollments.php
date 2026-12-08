@@ -8,6 +8,7 @@ use App\Enums\PreEnrollmentStatus;
 use App\Models\Course;
 use App\Models\PreEnrollmentRequest;
 use App\Models\PreEnrollmentValidation;
+use DomainException;
 
 class RevalidatePreEnrollments
 {
@@ -16,6 +17,9 @@ class RevalidatePreEnrollments
     public function evaluate(PreEnrollmentRequest $request): PreEnrollmentValidation
     {
         $request->load(['student', 'academicPeriod', 'details.course.prerequisites', 'currentRevision']);
+        if ($request->student->campus_id !== $request->academicPeriod->campus_id) {
+            throw new DomainException('La solicitud relaciona un estudiante y un periodo de sedes diferentes.');
+        }
         $histories = $this->eligibility->histories($request->student, $request->academicPeriod);
         $selection = $request->currentRevision === null ? $request->details->pluck('course') : Course::query()
             ->whereIn('id', array_column($request->currentRevision->snapshot['detalles'] ?? [], 'course_id'))

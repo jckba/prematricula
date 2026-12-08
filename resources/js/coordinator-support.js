@@ -1,5 +1,6 @@
-﻿import { api } from './api';
+import { api } from './api';
 import { escape as esc, label, heading, table, pagination, showError, busy, flash, confirmAction, detail, icon } from './ui';
+import { campusCode, campusLabel, contextualQuery } from './campus-context';
 
 export const states = ['ACTIVO', 'INACTIVO'];
 export const periodStates = ['PLANIFICACION', 'PREMATRICULA', 'EN_CURSO', 'CERRADO'];
@@ -15,10 +16,13 @@ export function context(root) {
     root._coordinatorController?.abort();
     const controller = new AbortController();
     root._coordinatorController = controller;
+    const campus = campusCode();
+    const campusName = campusLabel(campus);
     const current = () => root.isConnected && !controller.signal.aborted;
     const request = (path, opts = {}) => {
         if (!current()) return Promise.reject(new DOMException('Vista cerrada.', 'AbortError'));
-        return api(path, { ...opts, signal: controller.signal });
+        const query = contextualQuery(path, opts.query, campus);
+        return api(path, { ...opts, query, signal: controller.signal });
     };
     const on = (event, callback) => root.addEventListener(event, e => {
         if (!current()) return;
@@ -27,7 +31,7 @@ export function context(root) {
             if (current() && error.name !== 'AbortError') showError(error);
         });
     }, { signal: controller.signal });
-    return { root, signal: controller.signal, current, request, on };
+    return { root, signal: controller.signal, current, request, on, campus, campusName };
 }
 
 export function shell(ctx, title, description, toolbar = '') {

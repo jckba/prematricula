@@ -25,6 +25,7 @@ class SaveAcademicPeriodRequest extends FormRequest
             'fecha_fin' => [$presence, 'required', 'date_format:Y-m-d'],
             'estado' => [$presence, 'required', Rule::enum(AcademicPeriodStatus::class)],
             'created_by' => ['prohibited'], 'updated_by' => ['prohibited'],
+            'campus_id' => ['prohibited'],
             'fecha_inicio_prematricula' => ['prohibited'], 'fecha_fin_prematricula' => ['prohibited'],
         ];
     }

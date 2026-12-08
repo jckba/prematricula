@@ -1,6 +1,17 @@
 # Entrega para integración frontend
 
-El cliente consume /api/v1 con Bearer Sanctum. Esta entrega no modifica frontend, no incluye secciones/horarios/aulas ni cuentas docentes, y no genera grupos a partir de la demanda.
+## Multisede: contrato para Implementación 03
+
+- Cargar el catálogo con `GET /api/v1/campuses` (respuesta `data[]` con `id`, `codigo`, `nombre`). Esta ruta expone únicamente esos campos mínimos y es pública para el formulario de registro.
+- El selector del coordinador debe enviar `?campus=CENTRAL` o `?campus=VALLE` en todas las solicitudes administrativas dependientes de sede. Si se omite, backend asume CENTRAL. Un código inválido produce 422. No almacenar IDs numéricos como constantes.
+- Los formularios de registro pueden mandar `campus` con código; al omitirlo conservan CENTRAL. Si el usuario elige VALLE, mostrar aviso de que la solicitud queda pendiente de validación y no habrá acceso académico hasta su aprobación. El backend devuelve el mensaje de recepción, pero la pantalla de registro sigue siendo MVC existente.
+- Coordinación revisa cuentas VALLE en `GET /coordinator/accounts?campus=VALLE` y activa la cuenta mediante `PATCH /coordinator/accounts/{account}?campus=VALLE` con `{"estado":"ACTIVO"}`. Esto también activa el perfil Student. No hay endpoint de traslado.
+- Antes de activar una cuenta autodeclarada VALLE, el coordinador debe contrastarla con el padrón institucional oficial por el procedimiento administrativo vigente. El estado INACTIVO no guarda un motivo de pendiente separado de otras inactivaciones.
+- `GET /coordinator/campus-summary?campus=VALLE[&academic_period_id=ID]` da los indicadores especificados en `API.md`. Cuando `periodo_disponible=false`, los cuatro indicadores de proceso son null; mostrarlos como no disponibles, no como cero.
+- No mostrar los contadores como padrón oficial de estudiantes matriculados. `estudiantes_registrados` refiere perfiles Student en el sistema.
+- La sede autenticada del estudiante no se elige en peticiones académicas: usar la información `sede` que devuelve `/me` y resources. No mandar un override `campus` en request body; se rechaza.
+
+El cliente consume /api/v1 con Bearer Sanctum. La etapa 02 no modifico el frontend, no incluye secciones/horarios/aulas ni cuentas docentes, y no genera grupos a partir de la demanda.
 
 ## Contrato
 
@@ -84,3 +95,17 @@ La verificación local usó PHP 8.5.11. Composer resuelve el lock para PHP 8.4.1
 Los informes JUnit locales se generan en storage/logs/final-junit.xml y, dentro del clon temporal, storage/logs/clean-clone-junit.xml. CI publica su propio informe como artefacto. Para repetir las verificaciones seguir [DEVELOPMENT.md](DEVELOPMENT.md); no ejecutar suites simultáneas sobre la misma base.
 
 No se detectaron fallos críticos pendientes en las verificaciones ejecutadas. Quedan la ejecución remota de CI y la preparación institucional de DNS/TLS, secretos, límites de infraestructura y backups. No reutilizar claves o contraseñas de ejemplos en producción. Las limitaciones del modelo enumeradas arriba son parte del alcance acordado.
+
+
+## Implementacion 03: frontend multisede
+
+- El selector global se muestra unicamente en el portal de coordinacion, en la cabecera. Lee `GET /api/v1/campuses`, utiliza `codigo` y conserva solo el codigo (`pm_coordinator_campus`) en `localStorage`; no guarda IDs, credenciales ni tokens. El valor inicial es `CENTRAL`. Al cerrar sesion o cambiar de identidad se limpia la seleccion.
+- El cambio de sede mantiene la seccion abierta y vuelve a cargar sus datos. Se reinician filtros, pagina, periodo y modales. Se abortan las peticiones de la vista saliente y se descarta la validacion temporal de una importacion. Si un formulario o archivo importado tiene cambios, se pide confirmacion antes de descartarlo.
+- `coordinator-support.js` adjunta `campus` como query parameter en los endpoints administrativos de sede, incluidas escrituras, FormData y descargas. No lo agrega a cuerpos JSON. Las rutas `/courses`, `/coordinator/courses` y `/coordinator/curriculum` permanecen globales por la malla compartida; los endpoints `/student/*` no usan contexto de sede porque el backend deriva la sede del perfil autenticado.
+- La pantalla Inicio consume `GET /api/v1/coordinator/campus-summary?campus=...&academic_period_id=...`. Muestra contadores generales de perfiles Student y, con el periodo aplicable, los indicadores de proceso. `null` se representa como `No disponible`; no se convierte en cero. No existe periodo para Valle en la copia local y el dashboard muestra ese estado vacio.
+- El nuevo apartado coordinador `Importar historiales` usa `/coordinator/academic-history/validate` y `/coordinator/academic-history/import` bajo el contexto actual. La sede de destino queda visible; cambiar sede cierra la vista y elimina el archivo/fingerprint en memoria, por lo que se requiere una nueva validacion.
+- El alta administrativa usa la sede seleccionada como contexto del endpoint, pero no envia `campus` en el cuerpo. La vista muestra la sede de trabajo. El alta publica acepta `campus`, conserva Central por defecto y explica que Valle requiere validacion. El backend deja esas cuentas INACTIVAS.
+- El estado INACTIVO no diferencia pendiente de validacion de otras causas. La interfaz no etiqueta todas las cuentas inactivas como pendientes. Al activar una cuenta Valle pide confirmar la revision del padron oficial. El listado de cuentas aun no ofrece filtro de estado en la API; se puede cambiar de sede y consultar el estado visible, pero el filtro completo requiere soporte backend.
+- La malla curricular mantiene un catalogo compartido y la interfaz lo indica. La identidad visual usa los estilos actuales, con un control accesible por teclado y adaptable a pantalla estrecha.
+- Las constancias, consultas, periodos, ventanas, registros, cuentas, importaciones, estadisticas y demanda administrativa pasan por el wrapper contextual. Los recursos fuera del contexto no generan un segundo intento automatico en la otra sede.
+- Se mantiene como deuda tecnica preexistente la documentacion de 18 operaciones docentes heredadas mencionada en `API.md`.

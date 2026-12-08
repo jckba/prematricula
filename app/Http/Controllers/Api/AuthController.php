@@ -56,6 +56,8 @@ class AuthController extends Controller
             ], 401);
         }
 
+        $token->accessToken->tokenable->load('student.campus');
+
         return response()->json([
             'message' => 'Autenticación correcta.',
 
@@ -69,7 +71,7 @@ class AuthController extends Controller
 
     public function me(Request $request): UserResource
     {
-        return new UserResource($request->user());
+        return new UserResource($request->user()->load('student.campus'));
     }
 
     public function logout(Request $request): JsonResponse

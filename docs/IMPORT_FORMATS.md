@@ -1,5 +1,9 @@
 # Importaciones XLSX
 
+## Contexto de sede para historiales
+
+El formato de archivo no cambia. El coordinador manda el mismo query parameter `campus=CENTRAL|VALLE` tanto al validar como al confirmar. El backend resuelve cada `codigo_periodo` usando sede+código y rechaza alumnos de otra sede. La huella de validación queda ligada a esa sede; cambiar contexto requiere volver a validar. Las auditorías de importaciones muestran y filtran sede. Las auditorías existentes se atribuyen a CENTRAL mediante migración incremental.
+
 Solo coordinadores activos pueden descargar plantillas, validar y confirmar. El archivo debe ser XLSX genuino; CSV, XLS y archivos renombrados se rechazan.
 
 ## Límites compartidos

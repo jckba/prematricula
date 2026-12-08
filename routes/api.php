@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Api\AcademicHistoryController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CampusController;
 use App\Http\Controllers\Api\Coordinator\AcademicConsultationController;
 use App\Http\Controllers\Api\Coordinator\AcademicDemandController;
 use App\Http\Controllers\Api\Coordinator\AcademicHistoryImportController;
 use App\Http\Controllers\Api\Coordinator\AcademicPeriodController;
 use App\Http\Controllers\Api\Coordinator\AccountController;
+use App\Http\Controllers\Api\Coordinator\CampusSummaryController;
 use App\Http\Controllers\Api\Coordinator\CurriculumController;
 use App\Http\Controllers\Api\Coordinator\PreEnrollmentController as CoordinatorPreEnrollmentController;
 use App\Http\Controllers\Api\Coordinator\PreEnrollmentWindowController;
@@ -22,13 +24,17 @@ Route::prefix('v1')->group(function () {
         'login',
     ])->middleware('throttle:login');
 
+    Route::get('campuses', [CampusController::class, 'index']);
+
     Route::middleware(['auth:sanctum', 'user.active'])->group(function () {
 
         Route::get('courses', [CourseController::class, 'index'])->name('api.v1.courses.index');
         Route::get('courses/{course}', [CourseController::class, 'show'])->name('api.v1.courses.show');
-        Route::get('academic-periods', [AcademicPeriodController::class, 'index']);
-        Route::get('academic-periods/{period}', [AcademicPeriodController::class, 'show']);
-        Route::get('academic-periods/{period}/windows', [PreEnrollmentWindowController::class, 'index']);
+        Route::middleware('campus.context')->group(function (): void {
+            Route::get('academic-periods', [AcademicPeriodController::class, 'index']);
+            Route::get('academic-periods/{period}', [AcademicPeriodController::class, 'show']);
+            Route::get('academic-periods/{period}/windows', [PreEnrollmentWindowController::class, 'index']);
+        });
 
         Route::get('/me', [
             AuthController::class,
@@ -110,8 +116,10 @@ Route::prefix('v1')->group(function () {
             });
 
         Route::prefix('coordinator')
-            ->middleware('role:COORDINADOR')
+            ->middleware(['role:COORDINADOR', 'campus.context'])
             ->group(function () {
+
+                Route::get('campus-summary', CampusSummaryController::class);
 
                 Route::post('academic-periods', [AcademicPeriodController::class, 'store']);
                 Route::patch('academic-periods/{period}', [AcademicPeriodController::class, 'update']);

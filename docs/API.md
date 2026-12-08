@@ -1,6 +1,6 @@
 # API REST v1
 
-Contrato completo: [OpenAPI 3.1](../OpenAPI/openapi.yaml). Colección ejecutable: [Postman](../OpenAPI/Prematricula.postman_collection.json). La prueba ApiContractTest exige coincidencia entre este OpenAPI y todas las rutas reales; no existen endpoints de aprobación/rechazo.
+Contrato OpenAPI 3.1: [OpenAPI](../OpenAPI/openapi.yaml). Colección ejecutable: [Postman](../OpenAPI/Prematricula.postman_collection.json). No existen endpoints de aprobación/rechazo. La especificación conserva 18 operaciones heredadas de docentes/carga docente que no están expuestas en `routes/api.php`; ApiContractTest reporta esta diferencia previa hasta que se reconcilie ese contrato ajeno a esta entrega.
 
 ## Convenciones
 
@@ -131,6 +131,18 @@ Para una constancia, solicitar la ruta de receipt y leer Content-Type antes de c
 Las plantillas y exportación de malla usan XLSX genuino. La demanda exporta CSV UTF-8 con BOM y advertencia de estimación, sin identidades de alumnos; neutraliza textos que podrían ejecutar fórmulas. La exportación respeta filtros y orden, exportando todas las filas sin limitarse a la página actual.
 
 ## Operaciones especiales
+
+## Contexto multisede (implementaciÃ³n 02)
+
+- `GET /api/v1/campuses` es pÃºblico y devuelve Ãºnicamente `id`, `codigo` y `nombre` para el selector/registro.
+- En rutas de coordinaciÃ³n, `?campus=CENTRAL|VALLE` elige contexto administrativo. Si se omite, se usa CENTRAL; un cÃ³digo no reconocido devuelve 422. El coordinador autorizado puede cambiar entre sedes. El parÃ¡metro no autoriza por sÃ­ mismo una operaciÃ³n.
+- El campo `campus` solo se acepta en query string. En cuerpos JSON se rechaza. En rutas de estudiante, la sede procede del perfil autenticado y parÃ¡metros/encabezados no pueden cambiarla.
+- Listados y recursos acadÃ©micos del coordinador se consultan dentro del contexto antes de paginar; recursos ajenos a ese contexto responden 404.
+- Todos los periodos y sus ventanas se resuelven dentro de la sede. La malla de cursos permanece compartida.
+- `GET /api/v1/coordinator/campus-summary?campus=CENTRAL&academic_period_id=123` devuelve `sede`, `periodo`, `periodo_disponible`, `estudiantes_registrados`, `estudiantes_activos`, `estudiantes_inactivos`, `prematriculas_enviadas`, `borradores`, `corrigiendo_prematricula_enviada` y `activos_sin_prematricula_registrada`. Los cuatro contadores que dependen del periodo son `null` si no hay periodo aplicable. Son estudiantes distintos y no equivalen a un padrÃ³n oficial de matrÃ­cula universitaria.
+- El registro web acepta `campus` opcional (`CENTRAL` por defecto). VALLE crea usuario y perfil `INACTIVO`; el login falla hasta validaciÃ³n del coordinador. El coordinador lista cuentas con el contexto elegido y activa una cuenta Valle con `PATCH /coordinator/accounts/{account}` y `{"estado":"ACTIVO"}`; la acciÃ³n activa tambiÃ©n el perfil Student. No se acepta traslado de sede por ediciÃ³n.
+- ValidaciÃ³n e importaciÃ³n de historial mantienen las columnas Excel actuales. Ambas solicitudes deben enviar el mismo contexto `campus`; el periodo se resuelve por sede+cÃ³digo y la huella incluye sede. Lotes de auditorÃ­a estÃ¡n aislados por sede.
+- Las revisiones nuevas incluyen sede en su snapshot y la constancia la lee de esa evidencia. Snapshots/PDF histÃ³ricos sin sede se mantienen sin cambios.
 
 El período estudiantil se determina en backend; no enviar student_id ni academic_period_id para elegir propietario/destino de una prematrícula. POST de curso devuelve data.detail_id. Las asignaciones docentes conservan vínculos: PATCH/PUT solo actualizan horas; para otro docente/curso/período se da de baja y se crea otra en planificación.
 

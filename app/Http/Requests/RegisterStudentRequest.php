@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\CampusCode;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegisterStudentRequest extends FormRequest
 {
@@ -38,6 +40,7 @@ class RegisterStudentRequest extends FormRequest
                 'regex:/^[A-Za-z0-9._%+-]+@unitru\.edu\.pe$/i',
                 'unique:users,correo_institucional',
             ],
+            'campus' => ['sometimes', 'string', Rule::enum(CampusCode::class)],
         ];
     }
 

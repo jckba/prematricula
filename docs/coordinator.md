@@ -1,5 +1,9 @@
 # Consultas de prematrícula para coordinadores
 
+## Contexto multisede
+
+Agregar `?campus=CENTRAL|VALLE` a consultas, edición y creación administrativas. El valor por defecto es CENTRAL; los errores de código son 422. El contexto se aplica en SQL antes de paginación. Los endpoints de periodo, ventana, estudiante, cuenta, prematrícula, revisión, importación, constancia y demanda responden 404 si el recurso no pertenece a la sede solicitada. `/coordinator/campus-summary` informa perfiles registrados/activos/inactivos y estados de prematrícula sin contarlos como matrícula universitaria oficial.
+
 La prematrícula **no necesita aprobación individual**. ENVIADA significa registro satisfactorio. Coordinadores activos, tanto DIRECTOR_ESCUELA como SECRETARIA, consultan solicitudes, validación académica, revisiones y constancias; no aprueban ni rechazan nuevos envíos.
 
 | Método | Ruta (prefijo /api/v1) | Uso |

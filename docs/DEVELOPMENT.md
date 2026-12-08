@@ -54,6 +54,12 @@ Las pruebas de carreras usan dos procesos reales y reinician únicamente la base
 
 ## Calidad y CI
 
+## Suite Feature multisede con una sola base local
+
+Las pruebas Feature con `RefreshDatabase` son destructivas. No ejecutarlas contra la copia de `prematricula_local` sin autorización expresa y copia restaurable verificada. Actualmente `phpunit.xml` fija `prematricula_test` y `tests/TestCase.php` bloquea cualquier otra base; con la restricción de usar una sola base, dichas pruebas quedan pendientes hasta preparar, revisar y autorizar un harness temporal que dirija el runner a `prematricula_local`. No borrar ni debilitar el guard de forma permanente.
+
+Procedimiento futuro, solo tras autorización: detener la aplicación local; guardar un dump lógico completo fuera del repositorio con `docker exec prematricula-db mariadb-dump --single-transaction --routines --events --triggers --hex-blob prematricula_local`; guardar y revisar su SHA-256; aplicar el harness temporal explícito y ejecutar la suite de forma secuencial (nunca concurrente); restaurar el dump en la misma base `prematricula_local`; comprobar hashes/conteos de tablas, sedes, periodos, relaciones y triggers contra la línea base; retirar el harness y validar la conexión local. No crear otra base. Si el runner no demuestra que apunta a `127.0.0.1:3307/prematricula_local`, detenerse sin ejecutar pruebas. No se hizo este procedimiento en la implementación 02.
+
 ```bash
 composer validate --strict --no-check-publish
 composer check-platform-reqs

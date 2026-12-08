@@ -34,6 +34,7 @@ export async function render(section, root, user) {
         closed: { title: availability.error?.status === 422 ? 'Prematrícula no disponible' : 'No pudimos comprobar la apertura', text: availability.error?.message || 'Ingresa a tu prematrícula para consultar su disponibilidad.', action: 'Revisar disponibilidad', symbol: 'file' },
     }[stage];
     root.innerHTML = heading(fullName ? 'Hola, ' + fullName : 'Hola, te damos la bienvenida', 'Consulta tu prematrícula y elige tu siguiente paso.') +
+        (user.estudiante?.sede?.nombre ? '<p class="campus-student-note">' + escape(user.estudiante.sede.nombre) + '</p>' : '') +
         '<div class="dashboard-metrics">' +
         metric(available ? 'Período habilitado' : 'Último período registrado', 'calendar', '<strong>' + escape(periodCode || 'Sin registro') + '</strong><p>' + (available ? 'Disponible para prematrícula' : 'Consulta la disponibilidad abajo') + '</p>') +
         metric(current ? 'Estado de la prematrícula' : 'Mi prematrícula', 'file', current ? badge(current.estado) + '<p>' + (current.correccion_en_progreso ? 'Corrección en progreso' : submitted ? 'Envío registrado' : current.estado === 'BORRADOR' ? 'Aún no has enviado tu selección' : 'Registro histórico') + '</p>' : '<strong>Sin iniciar</strong><p>Tu selección aún no está registrada</p>') +

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Services;
@@ -13,7 +14,7 @@ class AcademicDemand
     public const NOTICE = 'Estimaciones de demanda de prematrícula; no constituyen matrícula definitiva.';
 
     /**
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function forPeriod(AcademicPeriod $period, array $filters = []): array
@@ -40,10 +41,11 @@ class AcademicDemand
 
         return $query->orderBy($filters['sort'] ?? 'course_id', $filters['direction'] ?? 'asc')->orderBy('c.id');
     }
+
     /**
      * Resumen por ciclo y total de estudiantes únicos del período.
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function summary(AcademicPeriod $period, array $filters = []): array
@@ -73,7 +75,6 @@ class AcademicDemand
         ];
     }
 
-
     /** The current submitted revision survives an unsubmitted correction draft. */
     private function registered(AcademicPeriod $period): Builder
     {
@@ -85,6 +86,8 @@ class AcademicDemand
                 $join->on('v.pre_enrollment_request_id', '=', 'p.id')->on('v.revision_id', '=', 'r.id');
             })
             ->where('p.academic_period_id', $period->id)
+            ->whereExists(fn (Builder $students) => $students->selectRaw('1')->from('students')
+                ->whereColumn('students.id', 'p.student_id')->where('students.campus_id', $period->campus_id))
             ->where(function (Builder $query): void {
                 $query->where('p.estado', 'ENVIADA')->orWhere(function (Builder $draft): void {
                     $draft->where('p.estado', 'BORRADOR')->whereNotNull('p.correction_window_id');
@@ -151,12 +154,12 @@ class AcademicDemand
             $query->where('c.id', $filters['course_id']);
         }
         if (isset($filters['q'])) {
-            $pattern = '%' . addcslashes((string) $filters['q'], '\\%_') . '%';
+            $pattern = '%'.addcslashes((string) $filters['q'], '\\%_').'%';
             $query->where(fn (Builder $search) => $search->whereLike('c.codigo', $pattern)->orWhereLike('c.nombre', $pattern));
         }
         foreach (['estado_validacion', 'preferencia_turno'] as $field) {
             if (isset($filters[$field])) {
-                $query->where('s.' . $field, $filters[$field]);
+                $query->where('s.'.$field, $filters[$field]);
             }
         }
 
@@ -187,18 +190,18 @@ class AcademicDemand
         // COUNT(CASE WHEN ... THEN 1 END) is the portable form of COUNT(*) FILTER (WHERE ...).
         $query->selectRaw('COUNT(*) AS registrada');
         foreach ([
-                     'VALIDA' => 'valida',
-                     'PENDIENTE_RESULTADOS' => 'pendiente_resultados',
-                     'REQUIERE_AJUSTE' => 'requiere_ajuste',
-                     'SIN_VALIDACION' => 'sin_validacion',
-                 ] as $state => $field) {
+            'VALIDA' => 'valida',
+            'PENDIENTE_RESULTADOS' => 'pendiente_resultados',
+            'REQUIERE_AJUSTE' => 'requiere_ajuste',
+            'SIN_VALIDACION' => 'sin_validacion',
+        ] as $state => $field) {
             $query->selectRaw("COUNT(CASE WHEN s.estado_validacion = ? THEN 1 END) AS {$field}", [$state]);
         }
         foreach ([
-                     'MANANA' => 'manana',
-                     'TARDE' => 'tarde',
-                     'SIN_PREFERENCIA' => 'sin_preferencia',
-                 ] as $preference => $field) {
+            'MANANA' => 'manana',
+            'TARDE' => 'tarde',
+            'SIN_PREFERENCIA' => 'sin_preferencia',
+        ] as $preference => $field) {
             $query->selectRaw("COUNT(CASE WHEN s.preferencia_turno = ? THEN 1 END) AS {$field}", [$preference]);
         }
     }

@@ -39,7 +39,8 @@ class SubmitPreEnrollment
             ]);
 
             $this->periodValidator->validate(
-                $request->academicPeriod
+                $request->academicPeriod,
+                $request->student
             );
 
             if (! $this->editing->allowed($request)) {

@@ -55,6 +55,8 @@ export function openForm(title, fields, initial = {}, onSubmit, options = {}) {
     dialog.querySelectorAll('[data-cancel]').forEach(button => button.onclick = () => dialog.close());
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     const form = dialog.querySelector('form');
+    form.addEventListener('input', () => { form.dataset.dirty = 'true'; });
+    form.addEventListener('change', () => { form.dataset.dirty = 'true'; });
     form.onsubmit = async event => {
         event.preventDefault(); if (!form.reportValidity()) return;
         const buttons = [...dialog.querySelectorAll('button')];

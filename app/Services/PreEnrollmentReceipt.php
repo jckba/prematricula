@@ -5,7 +5,6 @@ namespace App\Services;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Dompdf\Dompdf;
-use Dompdf\FontMetrics;
 use Dompdf\Options;
 
 class PreEnrollmentReceipt
@@ -66,7 +65,7 @@ class PreEnrollmentReceipt
             ? mb_strtoupper($rawSchool)
             : 'INFORMATICA';
 
-        $sede = mb_strtoupper((string) config('institution.campus', 'TRUJILLO'));
+        $sede = mb_strtoupper((string) ($snapshot['sede']['nombre'] ?? config('institution.campus', 'TRUJILLO')));
         $periodo = (string) ($snapshot['periodo']['codigo'] ?? '');
 
         // Preferencia: extraer turno(s) para que aparezca una sola vez abajo de periodo académico

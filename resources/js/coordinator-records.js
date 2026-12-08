@@ -20,7 +20,7 @@ function infoDialog(title, items) {
 }
 
 export async function accounts(ctx) {
-    shell(ctx, 'Cuentas estudiantiles', 'Administración de acceso. Cambiar credenciales o estado revoca las sesiones del estudiante.', '<div class="toolbar"><button type="button" class="btn btn-raised" data-action="create">' + icon('user-plus') + '<span>Registrar estudiante</span></button></div>');
+    shell(ctx, 'Cuentas estudiantiles', 'Administración de acceso. Cambiar credenciales o estado revoca las sesiones del estudiante.', '<div class="toolbar"><span class="campus-work-label">' + esc(ctx.campusName) + '</span><button type="button" class="btn btn-raised" data-action="create">' + icon('user-plus') + '<span>Registrar estudiante</span></button></div>');
     // Mismo estilo que la tabla de Estudiantes: tarjeta, filas compactas, estado con acento y acciones pequeñas centradas.
     ctx.root.querySelector('[data-content]')?.classList.add('card', 'history-card');
     const list = listing(ctx, {
@@ -29,6 +29,7 @@ export async function accounts(ctx) {
         columns: [
             ['ID de cuenta', 'id', row => '<span class="student-code">' + esc(row.id) + '</span>'],
             ['Correo institucional', 'correo_institucional'],
+            ['Sede', 'estudiante.sede.nombre', row => esc(row.estudiante?.sede?.nombre ?? 'Sin dato')],
             ['Estado', 'estado', row => '<span class="history-status ' + (row.estado === 'ACTIVO' ? 'history-status-done' : 'history-status-inactive') + '">' + esc(label(row.estado)) + '</span>'],
         ],
         actions: row =>
@@ -45,6 +46,7 @@ export async function accounts(ctx) {
                 ['mail', 'Correo institucional', response.data.correo_institucional, true],
                 ['user', 'Rol', label(response.data.rol)],
                 ['check-circle', 'Estado de cuenta', label(response.data.estado)],
+                ['map', 'Sede', response.data.estudiante?.sede?.nombre ?? 'Sin perfil estudiantil'],
             ]);
             return;
         }
@@ -66,6 +68,10 @@ export async function accounts(ctx) {
         if (!ctx.current()) return;
         openForm(create ? 'Registrar estudiante' : 'Editar acceso', fields, initial, async body => {
             if (create) body.password = body.estudiante.codigo_universitario;
+            if (!create && initial.estudiante?.sede?.codigo === 'VALLE' && initial.estado === 'INACTIVO' && body.estado === 'ACTIVO') {
+                const accepted = await confirmAction('Activar cuenta de Sede Valle', 'Antes de activar, comprueba la pertenencia institucional en el padr\u00f3n oficial. La activaci\u00f3n permitir\u00e1 iniciar sesi\u00f3n y acceder a los procesos habilitados de su sede.', 'Confirmar activaci\u00f3n');
+                if (!accepted) throw new Error('La activaci\u00f3n fue cancelada.');
+            }
             await ctx.request('/coordinator/accounts' + (create ? '' : '/' + initial.id), { method: create ? 'POST' : 'PATCH', body });
             if (ctx.current()) await list.load();
         }, create ? {
@@ -86,7 +92,7 @@ export async function accounts(ctx) {
 }
 
 export async function students(ctx) {
-    shell(ctx, 'Estudiantes', 'Consulta los estudiantes registrados en la escuela, búscalos por código universitario o estado de perfil y revisa su información personal.',
+    shell(ctx, 'Estudiantes', 'Consulta los estudiantes de ' + ctx.campusName + ', b\u00fascalos por c\u00f3digo universitario o estado de perfil y revisa su informaci\u00f3n personal.',
         '<form data-filters class="filters filters-panel" aria-labelledby="student-filters-title">' +
         '<div class="filters-head"><h2 id="student-filters-title">Búsqueda de estudiantes</h2></div>' +
         '<label class="field" for="filter-codigo_universitario"><span>Código universitario</span><span class="input-icon"><input id="filter-codigo_universitario" name="codigo_universitario" type="text" placeholder="Ej. código universitario exacto">' + icon('search') + '</span></label>' +
@@ -100,7 +106,7 @@ export async function students(ctx) {
     const list = listing(ctx, {
         path: '/coordinator/students',
         tableClass: 'history-table',
-        columns: [['Código', 'codigo_universitario', row => '<span class="student-code">' + esc(row.codigo_universitario) + '</span>'], ['Nombres', 'nombres'], ['Apellidos', 'apellidos'], ['Estado de perfil', 'estado', row => '<span class="history-status ' + (row.estado === 'ACTIVO' ? 'history-status-done' : 'history-status-inactive') + '">' + esc(label(row.estado)) + '</span>']],
+        columns: [['Código', 'codigo_universitario', row => '<span class="student-code">' + esc(row.codigo_universitario) + '</span>'], ['Nombres', 'nombres'], ['Apellidos', 'apellidos'], ['Sede', 'sede.nombre', row => esc(row.sede?.nombre ?? ctx.campusName)], ['Estado de perfil', 'estado', row => '<span class="history-status ' + (row.estado === 'ACTIVO' ? 'history-status-done' : 'history-status-inactive') + '">' + esc(label(row.estado)) + '</span>']],
         actions: row => {
             rows.set(String(row.codigo_universitario), row);
             return '<button type="button" class="btn btn-small btn-raised history-pdf" data-action="info" data-id="' + esc(row.codigo_universitario) + '" aria-label="Ver información personal de ' + esc(row.nombres + ' ' + row.apellidos) + '">' + icon('eye') + '<span>Ver información</span></button>';
@@ -213,7 +219,7 @@ function datesDialog(period) {
 }
 
 export async function periods(ctx) {
-    shell(ctx, 'Períodos y ventanas', 'Abre la prematrícula de cada período, define hasta cuándo pueden registrarse los estudiantes y extiende el plazo si alguien no alcanzó.',
+    shell(ctx, 'Per\u00edodos y ventanas', 'Sede de trabajo: ' + ctx.campusName + '. Gestiona per\u00edodos y ventanas de prematr\u00edcula.',
         '<div class="toolbar"><button type="button" class="btn btn-raised" data-action="create">' + icon('calendar') + '<span>Crear período</span></button></div>');
     ctx.root.querySelector('[data-content]')?.classList.add('card', 'history-card');
     const rows = new Map();
@@ -399,7 +405,7 @@ function curriculumTable(rows) {
 }
 
 export async function curriculum(ctx) {
-    shell(ctx, 'Cursos y malla curricular', 'Consulta y actualiza la malla curricular. Los cursos ya utilizados conservan sus datos académicos.',
+    shell(ctx, 'Cursos y malla curricular', 'Malla curricular compartida por Sede Central y Sede Valle. Consulta y actualiza la malla curricular. Los cursos ya utilizados conservan sus datos académicos.',
         '<div class="toolbar"><button type="button" class="btn btn-raised" data-open-import>' + icon('file') + '<span>Importar malla curricular</span></button></div>' +
         filterForm([text('q', 'Código o nombre'), number('ciclo', 'Ciclo'), select('estado', 'Estado', states)]));
     // Malla agrupada por ciclo (franja con total de cursos y créditos), con el estilo de las tablas de Estudiantes y Cuentas.
@@ -483,7 +489,7 @@ export async function curriculum(ctx) {
         importRoot.addEventListener('academic:imported', () => { if (ctx.current()) list.load(); });
         dialog.querySelector('[data-close]').onclick = () => dialog.close();
         dialog.addEventListener('close', () => { controller.abort(); dialog.remove(); }, { once: true });
-        renderImport(importRoot, 'curriculum', controller.signal, { embedded: true });
+        renderImport(importRoot, 'curriculum', controller.signal, { embedded: true, request: (path, options) => ctx.request(path, options) });
         dialog.showModal();
     });
     await list.load();

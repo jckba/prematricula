@@ -33,7 +33,7 @@ class PreEnrollmentController extends Controller
     ): JsonResponse {
         $student = $request->user()->student;
 
-        $period = $currentPeriod->get();
+        $period = $currentPeriod->get($student->campus);
 
         $courses = $getAvailableCourses($student, $period);
 
@@ -42,6 +42,7 @@ class PreEnrollmentController extends Controller
                 'periodo' => [
                     'id' => $period->id,
                     'codigo' => $period->codigo,
+                    'sede' => ['id' => $student->campus->id, 'codigo' => $student->campus->codigo->value, 'nombre' => $student->campus->nombre],
                 ],
                 'creditos_maximos' => $student->creditos_maximos,
                 'cursos' => CourseResource::collection($courses),
@@ -65,9 +66,10 @@ class PreEnrollmentController extends Controller
         $filters = $request->validate(['academic_period_id' => ['sometimes', 'integer', 'min:1']]);
         if (isset($filters['academic_period_id'])) {
             $preEnrollment = $student->preEnrollmentRequests()->where('academic_period_id', $filters['academic_period_id'])->firstOrFail();
+            abort_unless($preEnrollment->academicPeriod->campus_id === $student->campus_id, 404);
         } else {
             try {
-                $period = $currentPeriod->get();
+                $period = $currentPeriod->get($student->campus);
                 $preEnrollment = $student->preEnrollmentRequests()->where('academic_period_id', $period->id)->first()
                     ?? $getOrCreateDraft($student, $period);
             } catch (DomainException $exception) {
@@ -93,7 +95,8 @@ class PreEnrollmentController extends Controller
 
     public function store(Request $request, GetOrCreateDraft $getOrCreateDraft, CurrentPreEnrollmentPeriod $currentPeriod): PreEnrollmentResource
     {
-        $preEnrollment = $getOrCreateDraft($request->user()->student, $currentPeriod->get());
+        $student = $request->user()->student;
+        $preEnrollment = $getOrCreateDraft($student, $currentPeriod->get($student->campus));
 
         return new PreEnrollmentResource($preEnrollment->load(['student', 'academicPeriod', 'details.course', 'academicValidation', 'currentRevision']));
     }
@@ -119,7 +122,7 @@ class PreEnrollmentController extends Controller
             ], 403);
         }
 
-        $period = $currentPeriod->get();
+        $period = $currentPeriod->get($student->campus);
 
         $preEnrollment = $getOrCreateDraft(
             $student,
@@ -239,7 +242,7 @@ class PreEnrollmentController extends Controller
             ], 403);
         }
 
-        $period = $currentPeriod->get();
+        $period = $currentPeriod->get($student->campus);
 
         $preEnrollment = PreEnrollmentRequest::query()
             ->where('student_id', $student->id)

@@ -3,18 +3,26 @@
 namespace App\Models;
 
 use App\Enums\AcademicPeriodStatus;
+use App\Enums\CampusCode;
 use Carbon\CarbonImmutable;
 use Database\Factories\AcademicPeriodFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['codigo', 'fecha_inicio', 'fecha_fin', 'fecha_inicio_prematricula', 'fecha_fin_prematricula', 'estado', 'created_by', 'updated_by'])]
+#[Fillable(['campus_id', 'codigo', 'fecha_inicio', 'fecha_fin', 'fecha_inicio_prematricula', 'fecha_fin_prematricula', 'estado', 'created_by', 'updated_by'])]
 class AcademicPeriod extends Model
 {
     /** @use HasFactory<AcademicPeriodFactory> */
     use HasFactory;
+
+    /** @return BelongsTo<Campus, $this> */
+    public function campus(): BelongsTo
+    {
+        return $this->belongsTo(Campus::class);
+    }
 
     protected function casts(): array
     {
@@ -30,6 +38,12 @@ class AcademicPeriod extends Model
     /** Compatibility bridge for existing internal seeders using the legacy fields on creation only. */
     protected static function booted(): void
     {
+        static::creating(function (self $period): void {
+            if ($period->campus_id === null) {
+                $period->campus_id = Campus::query()->where('codigo', CampusCode::CENTRAL->value)->value('id');
+            }
+        });
+
         static::created(function (self $period): void {
             if ($period->fecha_inicio_prematricula !== null && $period->fecha_fin_prematricula !== null &&
                 $period->fecha_inicio_prematricula->lt($period->fecha_fin_prematricula)) {

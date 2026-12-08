@@ -7,23 +7,29 @@ use App\Http\Requests\Api\AcademicDemandRequest;
 use App\Models\AcademicPeriod;
 use App\Models\Course;
 use App\Services\AcademicDemand;
+use App\Services\CampusContext;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AcademicDemandController extends Controller
 {
-    public function index(AcademicDemandRequest $request, AcademicPeriod $period, AcademicDemand $demand): JsonResponse
+    public function index(AcademicDemandRequest $request, AcademicPeriod $period, AcademicDemand $demand, CampusContext $campuses): JsonResponse
     {
+        abort_unless($period->campus_id === $campuses->fromRequest($request)->id, 404);
+
         return response()->json(['data' => $demand->forPeriod($period, $request->validated())]);
     }
 
-    public function summary(AcademicDemandRequest $request, AcademicPeriod $period, AcademicDemand $demand): JsonResponse
+    public function summary(AcademicDemandRequest $request, AcademicPeriod $period, AcademicDemand $demand, CampusContext $campuses): JsonResponse
     {
+        abort_unless($period->campus_id === $campuses->fromRequest($request)->id, 404);
+
         return response()->json(['data' => $demand->summary($period, $request->validated())]);
     }
 
-    public function students(AcademicDemandRequest $request, AcademicPeriod $period, Course $course, AcademicDemand $demand): JsonResponse
+    public function students(AcademicDemandRequest $request, AcademicPeriod $period, Course $course, AcademicDemand $demand, CampusContext $campuses): JsonResponse
     {
+        abort_unless($period->campus_id === $campuses->fromRequest($request)->id, 404);
         $query = $demand->selections($period, ['course_id' => $course->id])
             ->join('students as student', 'student.id', '=', 's.student_id')
             ->select('student.codigo_universitario', 'student.nombres', 'student.apellidos',
@@ -38,8 +44,9 @@ class AcademicDemandController extends Controller
             ->paginate($request->integer('per_page', 20))->withQueryString());
     }
 
-    public function export(AcademicDemandRequest $request, AcademicPeriod $period, AcademicDemand $demand): StreamedResponse
+    public function export(AcademicDemandRequest $request, AcademicPeriod $period, AcademicDemand $demand, CampusContext $campuses): StreamedResponse
     {
+        abort_unless($period->campus_id === $campuses->fromRequest($request)->id, 404);
         $query = $demand->courses($period, $request->validated());
 
         return response()->streamDownload(function () use ($query, $period): void {

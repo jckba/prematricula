@@ -15,6 +15,7 @@ class StudentAcademicResource extends JsonResource
             'codigo_universitario' => $this->codigo_universitario,
             'nombres' => $this->nombres, 'apellidos' => $this->apellidos,
             'estado' => $this->estado->value, 'creditos_maximos' => $this->creditos_maximos,
+            'sede' => ['id' => $this->campus->id, 'codigo' => $this->campus->codigo->value, 'nombre' => $this->campus->nombre],
         ];
     }
 }

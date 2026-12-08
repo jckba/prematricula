@@ -5,9 +5,11 @@ namespace App\UseCases\AcademicPeriods;
 use App\Enums\AcademicPeriodStatus;
 use App\Enums\PreEnrollmentWindowType;
 use App\Models\AcademicPeriod;
+use App\Models\Campus;
 use App\Models\PreEnrollmentWindow;
 use App\Models\User;
 use App\Services\AcademicProcessLock;
+use App\Services\CampusContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
@@ -16,10 +18,15 @@ class CreatePreEnrollmentWindow
     public function __construct(private readonly AcademicProcessLock $lock) {}
 
     /** @param array{tipo: string, fecha_inicio: string, fecha_fin: string, motivo: string} $data */
-    public function __invoke(AcademicPeriod $period, array $data, User $actor): PreEnrollmentWindow
+    public function __invoke(AcademicPeriod $period, array $data, User $actor, ?Campus $campus = null): PreEnrollmentWindow
     {
-        return $this->lock->transaction(function () use ($period, $data, $actor): PreEnrollmentWindow {
+        $campus ??= app(CampusContext::class)->central();
+
+        return $this->lock->transaction(function () use ($period, $data, $actor, $campus): PreEnrollmentWindow {
             $period = AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+            if ($period->campus_id !== $campus->id) {
+                abort(404);
+            }
             if (! in_array($period->estado, [AcademicPeriodStatus::PLANIFICACION, AcademicPeriodStatus::PREMATRICULA], true)) {
                 throw ValidationException::withMessages(['period' => 'El período no admite nuevas ventanas de prematrícula.']);
             }

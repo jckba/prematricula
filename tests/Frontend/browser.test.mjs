@@ -9,7 +9,7 @@ import { once } from 'node:events';
 
 const project = process.cwd();
 const browserPath = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const user = role => ({ id: role === 'ESTUDIANTE' ? 1 : 2, correo_institucional: 'prueba@example.invalid', rol: role, cargo: role === 'COORDINADOR' ? 'SECRETARIA' : null, estado: 'ACTIVO' });
+const user = role => ({ id: role === 'ESTUDIANTE' ? 1 : 2, correo_institucional: 'prueba@example.invalid', rol: role, cargo: role === 'COORDINADOR' ? 'SECRETARIA' : null, estado: 'ACTIVO', ...(role === 'ESTUDIANTE' ? { estudiante: { id: 1, sede: { id: 31, codigo: 'CENTRAL', nombre: 'Sede Central' } } } : {}) });
 const course = { id: 1, codigo: '00101', nombre: 'Asignatura de prueba', creditos: 3, ciclo: 1, horas_teoria: '2.00', horas_practica: '1.00', horas_laboratorio: '0.00', estado: 'ACTIVO', prerrequisitos: [] };
 const period = { id: 1, codigo: 'PRUEBA', estado: 'PREMATRICULA', fecha_inicio: '2027-04-01', fecha_fin: '2027-08-01', timezone: 'America/Lima', ventanas: [] };
 const student = { id: 1, codigo_universitario: '00123', nombres: 'Estudiante', apellidos: 'de prueba', estado: 'ACTIVO', creditos_maximos: 22 };
@@ -21,11 +21,15 @@ let draft = structuredClone(enrollment);
 let historyResponses = null;
 let availabilityFailure = null;
 function responseFor(path, method, body, query) {
+    if (path === '/api/v1/coordinator/academic-history/validate') return { data: { valid: true, sha256: 'c'.repeat(64), history_fingerprint: 'd'.repeat(64), summary: { created: 0, updated: 1, unchanged: 0 }, changes: [], errors: [] } };
+    if (path === '/api/v1/coordinator/academic-history/import') return { data: { summary: { created: 0, updated: 1, unchanged: 0 }, changes: [], errors: [] }, message: 'Import fixture' };
     if (path === '/api/v1/coordinator/curriculum/validate' || path === '/api/v1/coordinator/curriculum/import') return { data: { valid: true, sha256: 'a'.repeat(64), catalog_fingerprint: 'b'.repeat(64), summary: { created: 1, updated: 0, unchanged: 0 }, changes: [{ row: 2, codigo: '00101', action: 'create', fields: ['nombre'], protected: false }], errors: [] } };
+    if (path === '/api/v1/campuses') return { data: [{ id: 31, codigo: 'CENTRAL', nombre: 'Sede Central' }, { id: 44, codigo: 'VALLE', nombre: 'Sede Valle' }] };
+    if (path === '/api/v1/coordinator/campus-summary') return { data: query.get('campus') === 'VALLE' ? { sede: { codigo: 'VALLE', nombre: 'Sede Valle' }, periodo: null, periodo_disponible: false, estudiantes_registrados: 0, estudiantes_activos: 0, estudiantes_inactivos: 0, prematriculas_enviadas: null, borradores: null, corrigiendo_prematricula_enviada: null, activos_sin_prematricula_registrada: null } : { sede: { codigo: 'CENTRAL', nombre: 'Sede Central' }, periodo, periodo_disponible: true, estudiantes_registrados: 299, estudiantes_activos: 299, estudiantes_inactivos: 0, prematriculas_enviadas: 292, borradores: 0, corrigiendo_prematricula_enviada: 0, activos_sin_prematricula_registrada: 7 } };
     if (path === '/api/v1/me') return { data: user(activeRole) };
     if (path === '/api/v1/login') return { data: { user: user(activeRole), token: 'browser-fixture', expires_at: '2099-01-01T00:00:00Z' } };
     if (path === '/api/v1/logout') return { message: 'Sesión cerrada' };
-    if (path === '/api/v1/academic-periods') return page([period]);
+    if (path === '/api/v1/academic-periods') return page(query.get('campus') === 'VALLE' ? [] : [period]);
     if (path === '/api/v1/academic-periods/1') return { data: period };
     if (path.endsWith('/windows')) return { data: [] };
     if (path === '/api/v1/courses') return page([course]);
@@ -73,7 +77,7 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
                 const chunks = []; for await (const chunk of req) chunks.push(chunk);
                 const raw = Buffer.concat(chunks).toString();
                 const body = req.headers['content-type']?.includes('application/json') && raw ? JSON.parse(raw) : {};
-                requests.push({ path: url.pathname, method: req.method, body, raw });
+                requests.push({ path: url.pathname, method: req.method, body, raw, query: Object.fromEntries(url.searchParams) });
                 if (url.pathname.endsWith('/receipt')) { res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="prueba.pdf"' }); res.end('%PDF-1.4 prueba'); return; }
                 if (url.pathname === '/api/v1/student/pre-enrollment/available-courses' && availabilityFailure) {
                     res.writeHead(availabilityFailure.status, { 'Content-Type': 'application/json' });
@@ -82,8 +86,8 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
                 const payload = responseFor(url.pathname, req.method, body, url.searchParams);
                 res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(payload)); return;
             }
-            if (['/login','/student','/coordinator'].includes(url.pathname)) {
-                const view = { '/login': 'auth.login', '/student': 'student.dashboard', '/coordinator': 'coordinator.dashboard' }[url.pathname];
+            if (['/login','/register','/student','/coordinator'].includes(url.pathname)) {
+                const view = { '/login': 'auth.login', '/register': 'auth.register', '/student': 'student.dashboard', '/coordinator': 'coordinator.dashboard' }[url.pathname];
                 if (!htmlCache.has(view)) {
                     const php = 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); app("url")->forceRootUrl("' + origin + '"); app("url")->forceScheme("http"); app(Illuminate\\Foundation\\Vite::class)->useHotFile(storage_path("framework/frontend-test-hot")); echo view("' + view + '")->render();';
                     const html = execFileSync('php', ['-r', php], { cwd: project, encoding: 'utf8', env: { ...process.env, SESSION_DRIVER: 'array', CACHE_STORE: 'array', LOG_CHANNEL: 'null' } });
@@ -171,6 +175,15 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
             assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
             await screenshot('login-desktop');
         });
+        await t.test('registration explains Valle validation and preserves Central as default', async () => {
+            await navigate('/register');
+            assert.equal(await evaluate('document.querySelector("#register-campus").value'), 'CENTRAL');
+            assert.equal(await evaluate('document.querySelector("#valle-registration-notice").hidden'), true);
+            await evaluate('document.querySelector("#register-campus").value="VALLE";document.querySelector("#register-campus").dispatchEvent(new Event("change",{bubbles:true}))');
+            assert.equal(await evaluate('document.querySelector("#valle-registration-notice").hidden'), false);
+            assert.ok((await evaluate('document.querySelector("#valle-registration-notice").textContent')).includes('validado por el coordinador'));
+            await screenshot('register-valle-mobile');
+        });
         await evaluate('localStorage.setItem("pm_token","browser-fixture");localStorage.setItem("pm_user",' + JSON.stringify(JSON.stringify(user('ESTUDIANTE'))) + ')');
         await t.test('student dashboard uses the enabled period without mixing historical credits or creating drafts', async () => {
             const previous = { ...structuredClone(enrollment), id: 9, periodo: { id: 9, codigo: 'ANTERIOR' }, estado: 'ENVIADA', creditos_totales: 19 };
@@ -188,6 +201,9 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
                 assert.equal(requests.some(item => item.path === '/api/v1/academic-periods'), false);
                 assert.equal(await evaluate('document.querySelectorAll("#sidebar [data-section] svg").length'), 3);
                 assert.equal(await evaluate('document.querySelector("#user-role").textContent'), 'Estudiante');
+            assert.equal(await evaluate('document.querySelector("#campus-badge").textContent'), 'Sede Central');
+            assert.equal(await evaluate('document.querySelector("#campus-switcher").hidden'), true);
+            assert.equal(requests.some(item => item.path.startsWith('/api/v1/student/') && Object.hasOwn(item.query, 'campus')), false);
                 assert.equal(await evaluate('document.querySelector("#user-avatar").textContent'), 'P');
                 assert.equal(await evaluate('document.querySelector("#sidebar #logout-btn")'), null);
                 assert.equal(await evaluate('document.querySelector("#user-menu-panel").hidden'), true);
@@ -395,8 +411,30 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
             await evaluate('localStorage.setItem("pm_user",' + JSON.stringify(JSON.stringify(user('COORDINADOR'))) + ')');
             await navigate('/coordinator'); await waitFor('document.querySelector("#screen h1")');
             await waitFor('document.querySelector(".dashboard-metrics") && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            await waitFor('document.querySelector("[data-campus-summary] .campus-summary-card")');
+            assert.equal(await evaluate('document.querySelector("#campus-switcher").hidden'), false);
+            assert.equal(await evaluate('document.querySelectorAll(".campus-option")[0].getAttribute("aria-checked")'), 'true');
+            assert.ok((await evaluate('document.querySelector("[data-campus-summary]").textContent')).includes('299'));
             await screenshot('coordinator-dashboard-desktop');
-            for (const section of ['accounts','students','curriculum','periods','enrollments','demand']) {
+            await evaluate('document.querySelectorAll(".campus-option")[1].click()');
+            await waitFor('document.querySelectorAll(".campus-option")[1].getAttribute("aria-checked")==="true" && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            await waitFor('document.querySelector("[data-campus-summary]").textContent.includes("No disponible")');
+            assert.equal(await evaluate('document.querySelector("[data-demand-period]").options.length'), 0);
+            assert.ok((await evaluate('document.querySelector("[data-campus-summary]").textContent')).includes('No hay un per'));
+            assert.equal(requests.some(item => item.path === '/api/v1/coordinator/campus-summary' && item.query.campus === 'VALLE'), true);
+            assert.equal(requests.some(item => item.path === '/api/v1/academic-periods' && item.query.campus === 'VALLE'), true);
+            await screenshot('coordinator-valle-empty');
+            await navigate('/coordinator');
+            await waitFor('document.querySelectorAll(".campus-option")[1].getAttribute("aria-checked")==="true" && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            await evaluate('localStorage.setItem("pm_user",JSON.stringify({id:99,rol:"COORDINADOR"}));localStorage.setItem("pm_coordinator_campus","VALLE")');
+            await navigate('/coordinator');
+            await waitFor('document.querySelectorAll(".campus-option")[0].getAttribute("aria-checked")==="true" && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            await evaluate('document.querySelectorAll(".campus-option")[1].click()');
+            await waitFor('document.querySelectorAll(".campus-option")[1].getAttribute("aria-checked")==="true" && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            await evaluate('document.querySelectorAll(".campus-option")[0].click()');
+            await waitFor('document.querySelectorAll(".campus-option")[0].getAttribute("aria-checked")==="true" && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            await waitFor('document.querySelector("[data-campus-summary]").textContent.includes("299")');
+            for (const section of ['accounts','students','curriculum','history-import','periods','enrollments','demand']) {
                 await evaluate('location.hash=' + JSON.stringify(section));
                 await waitFor('document.querySelector("[data-section=' + section + ']").getAttribute("aria-current") === "page" && document.querySelector("#screen h1") && !document.querySelector("#screen").hasAttribute("aria-busy")');
                 const message = await evaluate('document.querySelector("#flash").hidden ? "" : document.querySelector("#flash").textContent');
@@ -413,6 +451,22 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
             await screenshot('coordinator-mobile');
         });
 
+        await t.test('history import validation is scoped and discarded on a campus change', async () => {
+            await evaluate('location.hash="history-import"');
+            await waitFor('document.querySelector("[data-import-form]") && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            await evaluate(`(() => { const form=document.querySelector('[data-import-form]'); const transfer=new DataTransfer(); transfer.items.add(new File(['HISTORY_FIXTURE'],'resultados.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); form.elements.file.files=transfer.files; form.elements.file.dispatchEvent(new Event('change',{bubbles:true})); form.elements.motivo.value='Validation fixture'; form.requestSubmit(); })()`);
+            await waitFor('document.querySelector("[data-import=confirm]") && !document.querySelector("[data-import=confirm]").disabled');
+            const validation=requests.findLast(item=>item.path==='/api/v1/coordinator/academic-history/validate');
+            assert.equal(validation.query.campus, 'CENTRAL');
+            assert.equal(validation.body.campus, undefined);
+            await evaluate('window.confirm=()=>true;document.querySelectorAll(".campus-option")[1].click()');
+            await waitFor('document.querySelectorAll(".campus-option")[1].getAttribute("aria-checked")==="true" && !document.querySelector("#screen").hasAttribute("aria-busy")');
+            assert.equal(requests.some(item=>item.path==='/api/v1/coordinator/academic-history/import'), false);
+            assert.equal(await evaluate('document.querySelector("[data-import-form]")'), null);
+            await evaluate('document.querySelectorAll(".campus-option")[0].click()');
+            await waitFor('document.querySelectorAll(".campus-option")[0].getAttribute("aria-checked")==="true" && !document.querySelector("#screen").hasAttribute("aria-busy")');
+        });
+
         await t.test('account form sends the student payload with the university code as initial password', async () => {
             await evaluate('location.hash="accounts"');
             await waitFor('document.querySelector("[data-section=accounts]").getAttribute("aria-current")==="page" && !document.querySelector("#screen").hasAttribute("aria-busy")');
@@ -427,6 +481,8 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
             await waitFor('!document.querySelector("dialog[open]")');
             const request=requests.findLast(item=>item.path==="/api/v1/coordinator/accounts" && item.method==="POST");
             assert.deepEqual(request.body, { estudiante: { codigo_universitario: '0009912345', nombres: 'Registro', apellidos: 'de prueba' }, correo_institucional: 'fixture@example.invalid', password: '0009912345' });
+            assert.equal(request.query.campus, 'CENTRAL');
+            assert.equal(Object.hasOwn(request.body, 'campus'), false);
         });
         await t.test('curriculum validation and confirmation preserve file and server fingerprints', async () => {
             await evaluate('location.hash="curriculum"');
@@ -449,6 +505,7 @@ test('portal renders Blade and navigates both roles in a browser using isolated 
             assert.ok(request.raw.includes('a'.repeat(64)));
             assert.ok(request.raw.includes('b'.repeat(64)));
             assert.ok(request.raw.includes('name="catalog_fingerprint"'));
+            assert.equal(request.query.campus, undefined);
         });
 
         assert.deepEqual(serverErrors, []);

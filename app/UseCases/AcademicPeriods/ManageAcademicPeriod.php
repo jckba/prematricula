@@ -5,8 +5,10 @@ namespace App\UseCases\AcademicPeriods;
 use App\Enums\AcademicPeriodStatus;
 use App\Enums\PreEnrollmentWindowType;
 use App\Models\AcademicPeriod;
+use App\Models\Campus;
 use App\Models\User;
 use App\Services\AcademicProcessLock;
+use App\Services\CampusContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -17,10 +19,20 @@ class ManageAcademicPeriod
     public function __construct(private readonly AcademicProcessLock $lock) {}
 
     /** @param array<string, mixed> $data */
-    public function save(array $data, User $actor, ?AcademicPeriod $period = null): AcademicPeriod
+    public function save(array $data, User $actor, ?AcademicPeriod $period = null, ?Campus $campus = null): AcademicPeriod
     {
-        return $this->lock->transaction(function () use ($data, $actor, $period): AcademicPeriod {
+        if (array_key_exists('campus_id', $data) || array_key_exists('campus', $data)) {
+            $field = array_key_exists('campus_id', $data) ? 'campus_id' : 'campus';
+            throw ValidationException::withMessages([$field => 'La sede del periodo la determina el contexto administrativo.']);
+        }
+
+        $campus ??= app(CampusContext::class)->central();
+
+        return $this->lock->transaction(function () use ($data, $actor, $period, $campus): AcademicPeriod {
             $current = $period === null ? null : AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+            if ($current !== null && $current->campus_id !== $campus->id) {
+                abort(404);
+            }
             $base = $current?->only(['codigo', 'estado']) ?? [];
             if ($current !== null) {
                 $base += [
@@ -30,13 +42,13 @@ class ManageAcademicPeriod
             }
             $merged = array_replace($base, $data);
             Validator::make($merged, [
-                'codigo' => ['required', 'string', 'max:20', Rule::unique('academic_periods')->ignore($current?->id)],
+                'codigo' => ['required', 'string', 'max:20', Rule::unique('academic_periods', 'codigo')->where('campus_id', $campus->id)->ignore($current?->id)],
                 'fecha_inicio' => ['required', 'date_format:Y-m-d'],
                 'fecha_fin' => ['required', 'date_format:Y-m-d', 'after_or_equal:fecha_inicio'],
                 'estado' => ['required', Rule::enum(AcademicPeriodStatus::class)],
             ])->validate();
 
-            if ($current !== null && ($current->academicHistories()->exists() || $current->preEnrollmentRequests()->exists()) &&
+            if ($current !== null && ($current->academicHistories()->exists() || $current->preEnrollmentRequests()->exists() || $current->windows()->exists()) &&
                 ($current->codigo !== $merged['codigo'] || $current->fecha_inicio->toDateString() !== $merged['fecha_inicio'] || $current->fecha_fin->toDateString() !== $merged['fecha_fin'])) {
                 throw ValidationException::withMessages(['period' => 'Un período referenciado conserva código y fechas de clases. Puede administrar su estado y añadir ventanas.']);
             }
@@ -49,12 +61,12 @@ class ManageAcademicPeriod
                 : AcademicPeriodStatus::from((string) $merged['estado']);
 
             if ($targetStatus === AcademicPeriodStatus::PREMATRICULA) {
-                $merged['fecha_inicio_prematricula'] ??= $current?->fecha_inicio_prematricula ?? $nowLocal->toDateString();
-                $merged['fecha_fin_prematricula'] ??= $current?->fecha_fin_prematricula ?? $merged['fecha_fin'];
+                $merged['fecha_inicio_prematricula'] ??= ($current === null ? null : $current->fecha_inicio_prematricula) ?? $nowLocal->toDateString();
+                $merged['fecha_fin_prematricula'] ??= ($current === null ? null : $current->fecha_fin_prematricula) ?? $merged['fecha_fin'];
             }
 
             if ($current === null) {
-                $saved = AcademicPeriod::create($merged + ['created_by' => $actor->id, 'updated_by' => $actor->id]);
+                $saved = AcademicPeriod::create($merged + ['campus_id' => $campus->id, 'created_by' => $actor->id, 'updated_by' => $actor->id]);
             } else {
                 $current->fill($merged + ['updated_by' => $actor->id])->save();
                 $saved = $current->refresh();
@@ -78,10 +90,14 @@ class ManageAcademicPeriod
         });
     }
 
-    public function delete(AcademicPeriod $period): void
+    public function delete(AcademicPeriod $period, ?Campus $campus = null): void
     {
-        $this->lock->transaction(function () use ($period): void {
+        $campus ??= app(CampusContext::class)->central();
+        $this->lock->transaction(function () use ($period, $campus): void {
             $current = AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+            if ($current->campus_id !== $campus->id) {
+                abort(404);
+            }
             if ($current->windows()->exists() || $current->academicHistories()->exists() || $current->preEnrollmentRequests()->exists()) {
                 abort(409, 'No se puede eliminar un período referenciado.');
             }

@@ -1,5 +1,9 @@
 # Períodos, ventanas e historial académico
 
+## Aislamiento por sede
+
+El coordinador utiliza `?campus=CENTRAL|VALLE` en operaciones administrativas (default CENTRAL). Periodos, validación de siguiente periodo y ventanas se calculan dentro de esa sede; periodos con el mismo código pueden coexistir. La ventana sigue asociada únicamente a su AcademicPeriod, sin `campus_id` propio. Estudiante y periodo deben compartir campus en cada operación.
+
 Backend Laravel 13, Sanctum y `/api/v1`. No añade permisos individuales de reapertura ni aprobación de prematrículas. Las rutas operativas se conservan salvo aprobar/rechazar, retiradas en el [flujo definitivo](student.md). Ambos cargos de coordinador tienen los mismos permisos.
 
 ## Períodos académicos

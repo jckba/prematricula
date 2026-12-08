@@ -1,3 +1,5 @@
+import { clearCampusCode } from './campus-context';
+
 const TOKEN_KEY = 'pm_token';
 const USER_KEY = 'pm_user';
 const EXPIRY_KEY = 'pm_expires_at';
@@ -11,10 +13,12 @@ export const auth = {
     user() { try { return JSON.parse(store.get(USER_KEY) || 'null'); } catch { return null; } },
     expiresAt: () => store.get(EXPIRY_KEY),
     save(token, user, expiresAt) {
+        const previous = this.user();
+        if (!previous || previous.id !== user?.id || previous.rol !== user?.rol) clearCampusCode();
         store.set(TOKEN_KEY, token); store.set(USER_KEY, JSON.stringify(user));
         if (expiresAt) store.set(EXPIRY_KEY, expiresAt);
     },
-    clear() { [TOKEN_KEY, USER_KEY, EXPIRY_KEY].forEach(key => store.del(key)); },
+    clear() { [TOKEN_KEY, USER_KEY, EXPIRY_KEY].forEach(key => store.del(key)); clearCampusCode(); },
 };
 export function homeFor(role) { return role === 'COORDINADOR' ? '/coordinator' : '/student'; }
 export class ApiError extends Error {

@@ -2,26 +2,31 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PreEnrollmentRevisionResource;
 use App\Models\PreEnrollmentRequest;
 use App\Models\PreEnrollmentRevision;
+use App\Services\CampusContext;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class PreEnrollmentRevisionController extends Controller
 {
-    public function index(PreEnrollmentRequest $preEnrollment): AnonymousResourceCollection
+    public function index(Request $request, PreEnrollmentRequest $preEnrollment, CampusContext $campuses): AnonymousResourceCollection
     {
+        $this->authorizeCampus($request, $preEnrollment, $campuses);
         Gate::authorize('view', $preEnrollment);
 
         return PreEnrollmentRevisionResource::collection($preEnrollment->revisions()->whereNotNull('revision_number')
             ->orderByDesc('revision_number')->paginate(20));
     }
 
-    public function currentReceipt(PreEnrollmentRequest $preEnrollment): Response
+    public function currentReceipt(Request $request, PreEnrollmentRequest $preEnrollment, CampusContext $campuses): Response
     {
+        $this->authorizeCampus($request, $preEnrollment, $campuses);
         Gate::authorize('view', $preEnrollment);
         $revision = $preEnrollment->currentRevision;
         if ($revision === null) {
@@ -31,14 +36,24 @@ class PreEnrollmentRevisionController extends Controller
         return $this->download($revision);
     }
 
-    public function receipt(PreEnrollmentRequest $preEnrollment, PreEnrollmentRevision $revision): Response
+    public function receipt(Request $request, PreEnrollmentRequest $preEnrollment, PreEnrollmentRevision $revision, CampusContext $campuses): Response
     {
+        $this->authorizeCampus($request, $preEnrollment, $campuses);
         Gate::authorize('view', $preEnrollment);
         if ($revision->pre_enrollment_request_id !== $preEnrollment->id) {
             abort(404);
         }
 
         return $this->download($revision);
+    }
+
+    private function authorizeCampus(Request $request, PreEnrollmentRequest $preEnrollment, CampusContext $campuses): void
+    {
+        $campus = $request->user()->rol === UserRole::COORDINADOR
+            ? $campuses->fromRequest($request)
+            : $campuses->forStudent($request->user());
+
+        abort_unless($preEnrollment->student->campus_id === $campus->id && $preEnrollment->academicPeriod->campus_id === $campus->id, 404);
     }
 
     private function download(PreEnrollmentRevision $revision): Response

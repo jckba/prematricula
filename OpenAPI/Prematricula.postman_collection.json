@@ -116,6 +116,11 @@
       "type": "string"
     },
     {
+      "key": "campus",
+      "value": "CENTRAL",
+      "type": "string"
+    },
+    {
       "key": "student_id",
       "value": "",
       "type": "string"
@@ -373,6 +378,40 @@
                 "value": "application/json"
               }
             ]
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Multisede",
+      "item": [
+        {
+          "name": "Catálogo público de sedes",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/campuses"
+          },
+          "response": []
+        },
+        {
+          "name": "Resumen de sede",
+          "request": {
+            "method": "GET",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{director_token}}", "type": "string"}]},
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/coordinator/campus-summary?campus={{campus}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Cuentas de sede",
+          "request": {
+            "method": "GET",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{director_token}}", "type": "string"}]},
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/coordinator/accounts?campus={{campus}}"
           },
           "response": []
         }

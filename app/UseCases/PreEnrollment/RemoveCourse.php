@@ -31,10 +31,11 @@ class RemoveCourse
 
     private function remove(PreEnrollmentRequest $request, PreEnrollmentDetail $detail): void
     {
-        $request->load('academicPeriod');
+        $request->load(['student', 'academicPeriod']);
 
         $this->periodValidator->validate(
-            $request->academicPeriod
+            $request->academicPeriod,
+            $request->student
         );
 
         if (! $this->editing->allowed($request)) {

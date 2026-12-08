@@ -13,6 +13,7 @@ class AcademicPeriodResource extends JsonResource
     {
         return [
             'id' => $this->id, 'codigo' => $this->codigo, 'estado' => $this->estado->value,
+            'sede' => $this->whenLoaded('campus', fn () => ['id' => $this->campus->id, 'codigo' => $this->campus->codigo->value, 'nombre' => $this->campus->nombre]),
             'fecha_inicio' => $this->fecha_inicio->toDateString(), 'fecha_fin' => $this->fecha_fin->toDateString(),
             'timezone' => config('academic.timezone'), 'created_by' => $this->created_by, 'updated_by' => $this->updated_by,
             'created_at' => $this->created_at?->toISOString(), 'updated_at' => $this->updated_at?->toISOString(),

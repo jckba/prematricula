@@ -9,6 +9,7 @@ use App\Models\AcademicHistory;
 use App\Models\AcademicPeriod;
 use App\Models\Course;
 use App\Models\Student;
+use DomainException;
 use Illuminate\Support\Collection;
 
 class AcademicEligibility
@@ -16,7 +17,12 @@ class AcademicEligibility
     /** @return Collection<int, AcademicHistory> */
     public function histories(Student $student, ?AcademicPeriod $target = null): Collection
     {
+        if ($target !== null && $target->campus_id !== $student->campus_id) {
+            throw new DomainException('El estudiante y el periodo académico pertenecen a sedes diferentes.');
+        }
+
         return $student->academicHistories()->with('academicPeriod')
+            ->whereHas('academicPeriod', fn ($periods) => $periods->where('campus_id', $student->campus_id))
             ->when($target !== null, fn ($query) => $query->whereHas('academicPeriod',
                 fn ($periods) => $periods->where('fecha_inicio', '<', $target->fecha_inicio->toDateString())))
             ->get()->sortByDesc(fn (AcademicHistory $history): string => $history->academicPeriod->fecha_inicio->toDateString().'-'.str_pad((string) $history->id, 20, '0', STR_PAD_LEFT))->values();
