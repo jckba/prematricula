@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CampusCode;
 use App\Models\AcademicHistory;
 use App\Models\AcademicPeriod;
+use App\Models\Campus;
 use App\Models\Course;
 use App\Models\PreEnrollmentRequest;
 use App\Models\PreEnrollmentWindow;
@@ -18,19 +20,29 @@ class StudentPreEnrollmentWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_student_creates_a_single_draft_and_registers_an_advanced_course_without_approval(): void
+    #[TestWith([CampusCode::CENTRAL])]
+    #[TestWith([CampusCode::VALLE])]
+    public function test_student_creates_a_single_draft_and_registers_an_advanced_course_without_approval(CampusCode $campus): void
     {
-        [$student, $period] = $this->scenario();
+        [, $period] = $this->scenario($campus);
         $course = Course::factory()->create(['ciclo' => 99]);
+        $this->getJson('/api/v1/student/pre-enrollment/available-courses')->assertOk()
+            ->assertJsonPath('data.periodo.id', $period->id);
         $created = $this->postJson('/api/v1/student/pre-enrollment')->assertCreated()->json('data.id');
         $this->postJson('/api/v1/student/pre-enrollment')->assertOk()->assertJsonPath('data.id', $created);
         $this->postJson('/api/v1/student/pre-enrollment/courses', ['course_id' => $course->id, 'preferencia_turno' => 'MANANA'])->assertCreated();
 
         $this->postJson('/api/v1/student/pre-enrollment/submit')->assertOk()
             ->assertJsonPath('data.estado', 'ENVIADA')->assertJsonPath('data.revision_vigente.revision_number', 1)
+            ->assertJsonPath('data.periodo.sede.codigo', $campus->value)
+            ->assertJsonPath('data.estudiante.sede.codigo', $campus->value)
             ->assertJsonPath('data.revision_vigente.receipt_available', true);
 
         $request = PreEnrollmentRequest::sole();
+        $receipt = $this->get('/api/v1/student/pre-enrollments/'.$request->id.'/receipt')
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertSame($request->currentRevision->pdf_sha256, hash('sha256', $receipt->getContent()));
         $this->assertDatabaseCount('pre_enrollment_requests', 1);
         $this->assertDatabaseCount('pre_enrollment_revisions', 1);
         $this->assertNull($request->reviewed_by);
@@ -119,9 +131,11 @@ class StudentPreEnrollmentWorkflowTest extends TestCase
         $this->assertDatabaseCount('pre_enrollment_details', 0);
     }
 
-    public function test_any_submitted_student_can_start_an_explicit_correction_during_an_extraordinary_window(): void
+    #[TestWith([CampusCode::CENTRAL])]
+    #[TestWith([CampusCode::VALLE])]
+    public function test_any_submitted_student_can_start_an_explicit_correction_during_an_extraordinary_window(CampusCode $campus): void
     {
-        [$student, $period] = $this->scenario();
+        [, $period] = $this->scenario($campus);
         $first = Course::factory()->create(['codigo' => 'ORIGINAL']);
         $this->postJson('/api/v1/student/pre-enrollment/courses', ['course_id' => $first->id])->assertCreated();
         $this->postJson('/api/v1/student/pre-enrollment/submit')->assertOk();
@@ -221,11 +235,12 @@ class StudentPreEnrollmentWorkflowTest extends TestCase
     }
 
     /** @return array{Student, AcademicPeriod} */
-    private function scenario(): array
+    private function scenario(CampusCode $campusCode = CampusCode::CENTRAL): array
     {
         $this->travelTo('2026-10-16 15:00:00 UTC');
-        $student = Student::factory()->create();
-        $period = AcademicPeriod::factory()->create(['fecha_inicio' => '2027-04-01', 'fecha_fin' => '2027-08-01']);
+        $campus = Campus::query()->where('codigo', $campusCode->value)->firstOrFail();
+        $student = Student::factory()->forCampus($campus)->create();
+        $period = AcademicPeriod::factory()->forCampus($campus)->create(['fecha_inicio' => '2027-04-01', 'fecha_fin' => '2027-08-01']);
         $this->withToken($student->user->createToken('test')->plainTextToken);
 
         return [$student, $period];

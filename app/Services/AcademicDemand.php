@@ -52,26 +52,31 @@ class AcademicDemand
     {
         $selection = $this->selections($period, $filters);
 
-        // Total de estudiantes únicos en todo el período.
-        $totalStudents = (clone $selection)
+        $totals = (clone $selection)
             ->selectRaw('COUNT(DISTINCT s.student_id) AS total_estudiantes')
-            ->value('total_estudiantes');
+            ->selectRaw('COUNT(DISTINCT CASE WHEN s.estado_validacion = ? THEN s.student_id END) AS alumnos_requieren_ajuste', ['REQUIERE_AJUSTE'])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN s.estado_validacion = ? THEN s.student_id END) AS alumnos_sin_validacion', ['SIN_VALIDACION'])
+            ->first();
 
-        // Estudiantes únicos agrupados por ciclo.
         $cycles = (clone $selection)
             ->select('c.ciclo')
-            ->selectRaw(
-                'COUNT(DISTINCT s.student_id) AS estudiantes_prematriculados'
-            )
+            ->selectRaw('COUNT(DISTINCT s.student_id) AS estudiantes_prematriculados')
+            ->selectRaw('COUNT(DISTINCT s.student_id) AS alumnos_enviaron')
             ->groupBy('c.ciclo')
-            ->orderBy('c.ciclo')
-            ->get();
+            ->orderBy('c.ciclo');
+        $this->addCounts($cycles);
 
         return [
             'academic_period_id' => $period->id,
             'advertencia' => self::NOTICE,
-            'total_estudiantes' => (int) $totalStudents,
-            'ciclos' => $cycles->all(),
+            'total_estudiantes' => (int) $totals->total_estudiantes,
+            'alumnos_enviaron' => (int) $totals->total_estudiantes,
+            'alumnos_requieren_ajuste' => (int) $totals->alumnos_requieren_ajuste,
+            'alumnos_sin_validacion' => (int) $totals->alumnos_sin_validacion,
+            'poblacion_academica' => null,
+            'alumnos_no_enviaron' => null,
+            'fuente_poblacion' => 'No existe un padrón académico para el período.',
+            'ciclos' => $cycles->get()->all(),
         ];
     }
 

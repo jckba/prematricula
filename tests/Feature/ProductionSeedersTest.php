@@ -4,13 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Providers\AppServiceProvider;
-use Database\Seeders\AcademicHistorySeeder;
-use Database\Seeders\AcademicPeriodSeeder;
-use Database\Seeders\CourseSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\StudentSeeder;
-use Database\Seeders\TeacherSeeder;
-use Database\Seeders\TeachingAssignmentSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -24,12 +19,11 @@ class ProductionSeedersTest extends TestCase
     {
         $this->app['env'] = 'production';
         try {
-            foreach ([DatabaseSeeder::class, AcademicPeriodSeeder::class, CourseSeeder::class, UserSeeder::class,
-                StudentSeeder::class, AcademicHistorySeeder::class, TeacherSeeder::class, TeachingAssignmentSeeder::class] as $seeder) {
+            foreach ([DatabaseSeeder::class, UserSeeder::class, StudentSeeder::class] as $seeder) {
                 $this->artisan('db:seed', ['--class' => $seeder, '--force' => true])->assertSuccessful();
             }
 
-            foreach (['users', 'students', 'courses', 'academic_periods', 'academic_histories', 'teachers', 'teaching_assignments'] as $table) {
+            foreach (['users', 'students', 'courses', 'academic_periods', 'academic_histories'] as $table) {
                 $this->assertDatabaseCount($table, 0);
             }
         } finally {
@@ -49,8 +43,8 @@ class ProductionSeedersTest extends TestCase
         $this->assertSame($hash, $user->fresh()->password);
         $this->assertDatabaseCount('users', 3);
         $this->assertDatabaseCount('students', 1);
-        $this->assertDatabaseCount('academic_periods', 3);
-        $this->assertDatabaseCount('academic_histories', 2);
+        $this->assertDatabaseCount('academic_periods', 0);
+        $this->assertDatabaseCount('academic_histories', 0);
     }
 
     public function test_destructive_commands_are_prohibited_when_the_application_is_not_testing(): void

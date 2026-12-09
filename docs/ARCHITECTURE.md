@@ -16,7 +16,7 @@ flowchart LR
   UseCase --> Revision[Snapshot inmutable + PDF]
 ```
 
-Los endpoints de consulta también emplean agregados SQL y cargas anticipadas. No hay un servicio externo de horarios, cuentas docentes o matrícula definitiva. Las vistas preexistentes no se modifican.
+Los endpoints de consulta también emplean agregados SQL y cargas anticipadas. No hay un servicio externo de horarios, matrícula definitiva. Las vistas preexistentes no se modifican.
 
 ## Tecnologías
 

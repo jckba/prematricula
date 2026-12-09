@@ -29,8 +29,8 @@ class DemoAccountsSeederTest extends TestCase
         $this->assertDatabaseCount('users', 3);
         $this->assertDatabaseCount('students', 1);
         $this->assertDatabaseHas('users', ['correo_institucional' => 'coordinador@unitru.edu.pe', 'cargo' => 'DIRECTOR_ESCUELA']);
-        $this->assertDatabaseHas('users', ['correo_institucional' => 'secretaria.demo@unitru.edu.pe', 'cargo' => 'SECRETARIA']);
-        $this->assertSame('1452700722', Student::sole()->codigo_universitario);
+        $this->assertDatabaseHas('users', ['correo_institucional' => 'secretaria@unitru.edu.pe', 'cargo' => 'SECRETARIA']);
+        $this->assertSame('1011121314', Student::sole()->codigo_universitario);
     }
 
     #[TestWith(['production'])]

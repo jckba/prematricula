@@ -2,17 +2,17 @@
 
 ## Identidad y permisos
 
-Los roles son `ESTUDIANTE` y `COORDINADOR`; los cargos coordinadores son `DIRECTOR_ESCUELA` y `SECRETARIA`, con iguales permisos. Cuenta/perfil inactivos no pueden operar. Los docentes no son usuarios autenticables.
+Los roles son `ESTUDIANTE` y `COORDINADOR`; los cargos coordinadores son `DIRECTOR_ESCUELA` y `SECRETARIA`, con iguales permisos. Cuenta/perfil inactivos no pueden operar.
 
 Login acepta correo o código universitario textual exacto mediante `identifier`; el alias `correo_institucional` se conserva. No enviar ambos. Se conservan ceros iniciales. Credenciales inexistentes, ambiguas o inactivas reciben el mismo 401. Tokens Bearer duran 480 minutos; logout revoca el token actual y cambiar credenciales/estado revoca tokens de la cuenta.
 
-El estudiante ve solo sus solicitudes, revisiones, historial y PDF. El coordinador administra cuentas estudiantiles, malla, períodos, ventanas, resultados, docentes, asignaciones y reportes. Los recursos ajenos al estudiante devuelven 404. Las consultas académicas no exponen correo de la cuenta, contraseña, token ni PDF embebido.
+El estudiante ve solo sus solicitudes, revisiones, historial y PDF. El coordinador administra cuentas estudiantiles, malla, períodos, ventanas, resultados y reportes. Los recursos ajenos al estudiante devuelven 404. Las consultas académicas no exponen correo de la cuenta, contraseña, token ni PDF embebido.
 
 ## Estados y ventanas
 
 | Dominio | Estados |
 | --- | --- |
-| Perfil, curso, docente | ACTIVO, INACTIVO |
+| Perfil, curso | ACTIVO, INACTIVO |
 | Período | PLANIFICACION, PREMATRICULA, EN_CURSO, CERRADO |
 | Historial oficial | EN_CURSO, APROBADO, DESAPROBADO, RETIRADO |
 | Prematrícula nueva | BORRADOR, ENVIADA |
@@ -30,9 +30,9 @@ Solo el próximo período conocido respecto al período EN_CURSO puede operar co
 
 Los estudiantes y periodos de una operación deben pertenecer a la misma sede. El backend deriva la sede estudiantil del perfil autenticado y nunca del request. El coordinador autorizado usa `?campus=CENTRAL|VALLE` (por omisión CENTRAL); un código inválido responde 422 y recursos fuera del contexto responden 404. Periodos activos, siguiente periodo, ventanas, solicitudes, historiales, importaciones, demanda y estadísticas se limitan a esa sede. La malla curricular continúa compartida. La selección de sede no constituye autorización.
 
-El resumen administrativo cuenta perfiles del sistema, no matrícula universitaria oficial. Borradores iniciales, envíos y correcciones se presentan como estados operativos distintos. Si no hay periodo elegido o vigente, sus métricas dependientes devuelven null.
+El resumen administrativo cuenta perfiles del sistema, no matrícula universitaria oficial. Borradores iniciales, envíos y correcciones se presentan como estados operativos distintos. Si no hay periodo elegido o vigente, sus métricas dependientes devuelven null. El registro p?blico de ambas sedes conserva los estados iniciales y las condiciones de inicio de sesi?n originales; la sede se fija al crear el perfil y no cambia mediante la gesti?n ordinaria de cuentas.
+El registro web de ambas sedes mantiene las validaciones, estados iniciales y condiciones de inicio de sesi?n originales. La sede se asigna al crear el perfil; la gesti?n ordinaria de cuentas no permite traslados.
 
-Un registro público autodeclarado de VALLE queda INACTIVO tanto en User como en Student. Solo la revisión del coordinador y la activación de la cuenta dentro de contexto VALLE otorgan acceso. No se trasladan estudiantes existentes mediante el endpoint de cuentas.
 
 La malla es única y no tiene versiones de planes. Cursos adelantados se permiten por elegibilidad, sin imponer un límite de ciclo. No se puede seleccionar un curso inactivo, ya aprobado o actualmente en curso. Un prerrequisito aprobado habilita; EN_CURSO permite selección provisional; sin evidencia aprobada/en curso exige ajuste. Una aprobación anterior prevalece sobre intentos posteriores no aprobados; en otro caso se toma el intento anterior más reciente. Resultados futuros no habilitan períodos anteriores.
 
@@ -49,13 +49,3 @@ Se cuentan solo revisiones ENVIO registradas y vigentes, con cursos indexados y 
 `registrada = valida + pendiente_resultados + requiere_ajuste + sin_validacion`. Una solicitud global con ajuste o corrección abierta no aporta demanda validada. Mientras se corrige, se conserva la última selección enviada como registrada y con ajuste; no se cuentan sus cambios de borrador.
 
 Las preferencias MANANA, TARDE y SIN_PREFERENCIA son preferencias declaradas, no horarios ni grupos. La población y alumnos no enviados son null porque no existe padrón académico por período. No se usa la población activa actual para inventar una población histórica.
-
-## Carga docente semanal
-
-Cada asignación vigente combina período, curso y docente; sus vínculos son inmutables. Se permiten varios docentes por curso y varios cursos por docente. Se distribuyen teoría, práctica y laboratorio independientemente, con centésimas exactas, valores no negativos y al menos uno positivo.
-
-La suma de cada tipo no supera la capacidad semanal del curso/período. La suma de todos los tipos/cursos del docente no supera su máximo de ese período, si está configurado. No se suman períodos diferentes. Una reducción del máximo se rechaza si invalida carga existente en cualquiera de ellos.
-
-No se asignan docentes ni cursos inactivos. Las asignaciones parciales son válidas. La baja lógica de períodos abiertos conserva auditoría y libera capacidad; se puede crear una nueva combinación vigente. Períodos CERRADO no admiten altas, cambios ni bajas. Desactivar un docente conserva sus asignaciones para revisión expresa.
-
-La comparación demanda/cobertura no multiplica horas por alumnos ni calcula grupos. El modelo no representa unidades paralelas, secciones, turnos, aulas, horarios ni conflictos de tiempo.

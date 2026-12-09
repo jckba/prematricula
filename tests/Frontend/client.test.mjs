@@ -31,7 +31,7 @@ test('JSON requests add Bearer, encode filters, omit empty filters and never use
         assert.deepEqual(JSON.parse(options.body), { estado: 'ACTIVO' });
         return json({ data: { id: 7 } });
     };
-    assert.deepEqual(await api('/coordinator/teachers/7', { method: 'PATCH', query: { q: 'A&B', estado: '' }, body: { estado: 'ACTIVO' } }), { data: { id: 7 } });
+    assert.deepEqual(await api('/coordinator/accounts/7', { method: 'PATCH', query: { q: 'A&B', estado: '' }, body: { estado: 'ACTIVO' } }), { data: { id: 7 } });
 });
 test('multipart preserves browser boundary and original File', async () => {
     const file = new File(['example'], 'malla.xlsx');
@@ -137,5 +137,5 @@ test('malformed JSON is a recoverable response error', async () => {
 });
 test('empty 204 responses are accepted', async () => {
     globalThis.fetch = async () => new Response(null, { status: 204 });
-    assert.equal(await api('/coordinator/teaching-assignments/1', { method: 'DELETE' }), null);
+    assert.equal(await api('/coordinator/accounts/1', { method: 'DELETE' }), null);
 });

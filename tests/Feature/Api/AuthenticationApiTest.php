@@ -154,7 +154,7 @@ class AuthenticationApiTest extends TestCase
 
     public function test_returns_401_for_email_and_student_code_collision(): void
     {
-        $coordinator = User::factory()->coordinator()->create(['correo_institucional' => 'collision@unitru.edu.pe']);
+        $coordinator = User::factory()->coordinator()->create(['correo_institucional' => 'a@b.co']);
         Student::factory()->create(['codigo_universitario' => $coordinator->correo_institucional]);
 
         $this->postJson('/api/v1/login', [
@@ -196,6 +196,7 @@ class AuthenticationApiTest extends TestCase
                 'rol' => 'COORDINADOR',
                 'estado' => 'ACTIVO',
                 'cargo' => 'SECRETARIA',
+                'estudiante' => null,
             ],
         ]);
     }

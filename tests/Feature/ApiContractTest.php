@@ -54,7 +54,7 @@ class ApiContractTest extends TestCase
         $collection = json_decode(file_get_contents(base_path('OpenAPI/Prematricula.postman_collection.json')), true, flags: JSON_THROW_ON_ERROR);
         $variables = array_column($collection['variable'], 'value', 'key');
         foreach (['base_url', 'student_token', 'director_token', 'secretary_token', 'academic_period_id',
-            'course_id', 'student_id', 'pre_enrollment_id', 'teacher_id'] as $key) {
+            'course_id', 'student_id', 'pre_enrollment_id'] as $key) {
             $this->assertArrayHasKey($key, $variables);
         }
         foreach (['student_token', 'director_token', 'secretary_token'] as $key) {
@@ -78,7 +78,7 @@ class ApiContractTest extends TestCase
     public function test_forbidden_and_rate_limited_responses_are_json(): void
     {
         Sanctum::actingAs(Student::factory()->create()->user);
-        $this->get('/api/v1/coordinator/teachers', ['Accept' => 'text/html'])
+        $this->get('/api/v1/coordinator/accounts', ['Accept' => 'text/html'])
             ->assertForbidden()->assertHeader('Content-Type', 'application/json');
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->post('/api/v1/login', ['identifier' => 'unknown', 'password' => 'incorrect'])->assertUnauthorized();
@@ -101,11 +101,14 @@ class ApiContractTest extends TestCase
 
     public function test_cors_allows_configured_frontend_and_exposes_download_headers(): void
     {
+        config(['cors.allowed_origins' => ['http://localhost:5173', 'http://127.0.0.1:8000']]);
         $this->options('/api/v1/login', [], ['Origin' => 'http://localhost:5173',
             'Access-Control-Request-Method' => 'POST', 'Access-Control-Request-Headers' => 'Authorization,Content-Type'])
             ->assertNoContent()->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
         $this->options('/api/v1/login', [], ['Origin' => 'https://untrusted.example',
-            'Access-Control-Request-Method' => 'POST'])->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
+            'Access-Control-Request-Method' => 'POST'])->assertHeaderMissing('Access-Control-Allow-Origin');
+        $this->get('/api/v1/campuses', ['Origin' => 'http://localhost:5173'])
+            ->assertHeader('Access-Control-Expose-Headers', 'Content-Disposition, Retry-After');
     }
 
     /** @param array<string|int, mixed> $node

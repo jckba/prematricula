@@ -20,9 +20,6 @@ El motor soportado es MariaDB 10.6+ (producción, Hostinger) o MySQL 8.0+, con `
 | pre_enrollment_revisions | Snapshot JSON, versión, fecha, recibo y PDF (`LONGTEXT`); número único por solicitud e inmutabilidad (triggers). |
 | pre_enrollment_revision_courses | Índice relacional único de cursos contenidos en cada revisión. |
 | pre_enrollment_validations | Validación actual de la solicitud y revisión a la que corresponde. |
-| teachers | Código institucional único; estado, contacto opcional y máximo semanal opcional. Sin user_id. |
-| teaching_assignments | Período/curso/docente, horas, autores y baja lógica. Única combinación vigente. |
-| teaching_assignment_changes | Actor, acción, before/after e instante de cada cambio; consulta incluso tras la baja. |
 | process_locks | Una fila por proceso serializado (`curriculum_catalog`, `academic_process`); se bloquea con `SELECT ... FOR UPDATE`. |
 | personal_access_tokens | Hash de token Sanctum y expiración; nunca almacena el token de uso en texto claro. |
 
@@ -30,9 +27,7 @@ También existen tablas estándar de caché, sesiones y colas según la configur
 
 ## Integridad y precisión
 
-Las claves foráneas restrictivas conservan referencias a cursos, docentes, períodos, autores y revisiones. La FK compuesta de `current_revision_id` asegura que la revisión pertenezca a su solicitud. Los snapshots nuevos enviados tienen restricciones de completitud; las capturas heredadas no inventan evidencia histórica.
-
-Las horas usan DECIMAL con escala 2. Las asignaciones tienen CHECK para valores no negativos y suma positiva; un índice único excluye bajas lógicas (las migraciones de docentes y asignaciones no están en esta rama; al reincorporarlas, el índice parcial debe expresarse con una columna generada, como en `pre_enrollment_windows`). Las validaciones de agregados por curso/docente se hacen dentro de transacciones con bloqueo, no con verificaciones previas vulnerables a carreras.
+Las claves foráneas restrictivas conservan referencias a cursos, períodos, autores y revisiones. La FK compuesta de `current_revision_id` asegura que la revisión pertenezca a su solicitud. Los snapshots nuevos enviados tienen restricciones de completitud; las capturas heredadas no inventan evidencia histórica.
 
 Los índices cubren identidad, relaciones únicas, período/revisión vigente, período/docente, curso/período y auditoría por asignación/ID. Los reportes agregan en SQL y paginan sus filas. No existen tablas de secciones, aulas, grupos, horarios o matrícula definitiva.
 
@@ -57,7 +52,6 @@ No editar migraciones ya aplicadas a un entorno compartido. No usar reset/fresh/
 
 Las migraciones antiguas convierten ventanas heredadas usando `ACADEMIC_LEGACY_TIMEZONE`. Antes de una primera actualización de una instalación heredada, comprobar la zona real en que fueron almacenadas sus fechas sin timezone. Los registros no documentados no se convierten en PDFs históricos inventados.
 
-Los períodos referenciados conservan código y fechas; cursos con historial, borradores, revisiones o asignaciones (incluidas bajas) conservan definición académica. Un período cerrado mantiene asignaciones sin altas, cambios o bajas. Desactivar un docente conserva todas sus asignaciones; una baja de asignación abierta libera horas pero conserva fila y auditoría.
 
 ## Decisiones de portabilidad (antes PostgreSQL)
 

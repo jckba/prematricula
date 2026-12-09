@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api } from './api.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));

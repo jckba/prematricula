@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\ActivePreEnrollmentWindow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -23,6 +24,7 @@ class AcademicPeriodsApiTest extends TestCase
     #[TestWith([CoordinatorPosition::SECRETARIA])]
     public function test_coordinators_create_and_update_periods_with_audit_authors(CoordinatorPosition $position): void
     {
+        $this->travelTo('2026-10-16 15:00:00 UTC');
         $actor = User::factory()->coordinator($position)->create();
         $this->withToken($actor->createToken('test')->plainTextToken);
         $created = $this->postJson('/api/v1/coordinator/academic-periods', [
@@ -36,7 +38,7 @@ class AcademicPeriodsApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.updated_by', $other->id)->assertJsonPath('data.created_by', $actor->id);
 
         $this->assertDatabaseHas('academic_periods', ['id' => $created['id'], 'created_by' => $actor->id, 'updated_by' => $other->id]);
-        $this->assertDatabaseCount('pre_enrollment_windows', 0);
+        $this->assertDatabaseHas('pre_enrollment_windows', ['academic_period_id' => $created['id'], 'tipo' => 'ORDINARIA', 'created_by' => $other->id]);
     }
 
     public function test_returns_422_for_invalid_class_dates_and_duplicate_codes(): void
@@ -193,18 +195,23 @@ class AcademicPeriodsApiTest extends TestCase
 
     public function test_migration_preserves_legacy_dates_and_backfills_their_timezone_without_inventing_an_author(): void
     {
+        RefreshDatabaseState::$migrated = false;
         config(['academic.legacy_timezone' => 'America/Lima']);
+        $importCampusMigration = require database_path('migrations/2026_12_08_000003_add_campus_to_academic_history_imports.php');
+        $importCampusMigration->down();
         $revisionMigration = require database_path('migrations/2026_10_16_165018_finalize_student_pre_enrollment_revisions.php');
         $revisionMigration->down();
         $migration = require database_path('migrations/2026_10_16_162542_add_academic_process_management.php');
         $migration->down();
         $id = DB::table('academic_periods')->insertGetId([
+            'campus_id' => DB::table('campuses')->where('codigo', 'CENTRAL')->value('id'),
             'codigo' => 'LEGACY', 'fecha_inicio' => '2027-04-01', 'fecha_fin' => '2027-08-01',
             'fecha_inicio_prematricula' => '2026-10-16 09:00:00', 'fecha_fin_prematricula' => '2026-10-16 11:00:00', 'estado' => 'PREMATRICULA',
         ]);
 
         $migration->up();
         $revisionMigration->up();
+        $importCampusMigration->up();
 
         $window = PreEnrollmentWindow::where('academic_period_id', $id)->sole();
         $this->assertSame('2026-10-16T14:00:00.000000Z', $window->fecha_inicio->toISOString());

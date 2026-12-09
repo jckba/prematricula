@@ -30,7 +30,8 @@ class AcademicConsultationTest extends TestCase
         $response = $this->getJson(self::BASE.'?codigo_universitario=00123')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.codigo_universitario', '00123');
 
-        $this->assertSame(['codigo_universitario', 'nombres', 'apellidos', 'estado', 'creditos_maximos'], array_keys($response->json('data.0')));
+        $this->assertSame(['codigo_universitario', 'nombres', 'apellidos', 'estado', 'creditos_maximos', 'sede'], array_keys($response->json('data.0')));
+        $response->assertJsonPath('data.0.sede.codigo', 'CENTRAL');
     }
 
     public function test_partial_code_and_full_name_search_support_filters_sorting_and_pagination(): void

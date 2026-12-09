@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Prematrícula — API v1: consulta académica, demanda y carga docente",
+    "name": "Prematr?cula ? API v1: gesti?n acad?mica multisede",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "API REST v1. Configurar base_url incluyendo /api/v1, identificadores por rol y password. Tokens de alumno, director y secretaria separados y vacios. No hay cuentas docentes. Ver docs/FRONTEND_HANDOFF.md y docs/API.md. Datos de demostracion solo local/testing."
+    "description": "API REST v1. Configurar base_url incluyendo /api/v1, identificadores por rol y password. Tokens de estudiante y coordinadores separados y vac?os. Ver docs/FRONTEND_HANDOFF.md y docs/API.md. Datos de demostraci?n solo local/testing."
   },
   "auth": {
     "type": "bearer",
@@ -88,16 +88,6 @@
     {
       "key": "student_code",
       "value": "0014527007",
-      "type": "string"
-    },
-    {
-      "key": "teacher_id",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "teaching_assignment_id",
-      "value": "1",
       "type": "string"
     },
     {
@@ -356,30 +346,6 @@
               }
             }
           ]
-        },
-        {
-          "name": "Comprobar acceso de secretaria",
-          "request": {
-            "method": "GET",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{secretary_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "url": "{{base_url}}/coordinator/teachers",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ]
-          },
-          "response": []
         }
       ]
     },
@@ -390,7 +356,12 @@
           "name": "Catálogo público de sedes",
           "request": {
             "method": "GET",
-            "header": [{"key": "Accept", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": "{{base_url}}/campuses"
           },
           "response": []
@@ -399,8 +370,22 @@
           "name": "Resumen de sede",
           "request": {
             "method": "GET",
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{director_token}}", "type": "string"}]},
-            "header": [{"key": "Accept", "value": "application/json"}],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{director_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": "{{base_url}}/coordinator/campus-summary?campus={{campus}}"
           },
           "response": []
@@ -409,8 +394,22 @@
           "name": "Cuentas de sede",
           "request": {
             "method": "GET",
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{director_token}}", "type": "string"}]},
-            "header": [{"key": "Accept", "value": "application/json"}],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{director_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": "{{base_url}}/coordinator/accounts?campus={{campus}}"
           },
           "response": []
@@ -1470,351 +1469,6 @@
             ],
             "url": "{{base_url}}/coordinator/academic-periods/{{academic_period_id}}/demand/courses/{{course_id}}/students?estado_validacion=PENDIENTE_RESULTADOS&preferencia_turno=TARDE",
             "description": "Solo COORDINADOR activo. Estimaciones de demanda de prematrícula; no constituyen matrícula definitiva. Consulta OpenAPI/API.md para reglas de conteo y filtros."
-          },
-          "response": []
-        }
-      ],
-      "auth": {
-        "type": "bearer",
-        "bearer": [
-          {
-            "key": "token",
-            "value": "{{director_token}}",
-            "type": "string"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Gestión de carga académica docente",
-      "description": "Una unidad docente por curso/período, con asignaciones parciales y auditadas. No genera grupos a partir de la demanda. No representa turnos, horarios ni conflictos de tiempo.",
-      "item": [
-        {
-          "name": "Registrar docente",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teachers",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"codigo_institucional\": \"DOC-DEMO-API\",\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Pérez\",\n  \"correo_institucional\": null,\n  \"max_horas_semanales\": 20\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"teacher_id\", pm.response.json().data.id); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Buscar docentes",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teachers?q=ana&estado=ACTIVO&per_page=20&page=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Consultar docente",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teachers/{{teacher_id}}",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Actualizar límite docente",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teachers/{{teacher_id}}",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"max_horas_semanales\": 20\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Asignar horas de curso",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teaching-assignments",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"academic_period_id\": {{academic_period_id}},\n  \"teacher_id\": {{teacher_id}},\n  \"course_id\": {{course_id}},\n  \"horas_teoria_asignadas\": 1,\n  \"horas_practica_asignadas\": 0,\n  \"horas_laboratorio_asignadas\": 0\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"teaching_assignment_id\", pm.response.json().data.id); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Listar asignaciones del período",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teaching-assignments?academic_period_id={{academic_period_id}}&per_page=20&page=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Consultar asignación",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teaching-assignments/{{teaching_assignment_id}}",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Actualizar horas asignadas",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teaching-assignments/{{teaching_assignment_id}}",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"horas_teoria_asignadas\": 0.5\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Consultar auditoría",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teaching-assignments/{{teaching_assignment_id}}/history?per_page=20&page=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Resumen de carga del período",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/academic-periods/{{academic_period_id}}/teaching-load",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Carga por docente",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/academic-periods/{{academic_period_id}}/teaching-load/teachers?per_page=20&page=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Docentes con exceso de carga",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/academic-periods/{{academic_period_id}}/teaching-load/teachers?excede_limite=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Cursos y carga de un docente",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/academic-periods/{{academic_period_id}}/teaching-load/teachers/{{teacher_id}}?per_page=20&page=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Cobertura, pendientes y demanda estimada",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/academic-periods/{{academic_period_id}}/teaching-load/courses?per_page=20&page=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Docentes y pendientes de un curso",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/academic-periods/{{academic_period_id}}/teaching-load/courses/{{course_id}}?per_page=20&page=1",
-            "description": "Solo coordinador activo. Ver OpenAPI/API.md. No hay docentes con cuentas, secciones, horarios ni matrícula definitiva."
-          },
-          "response": []
-        },
-        {
-          "name": "Baja lógica de asignación",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teaching-assignments/{{teaching_assignment_id}}",
-            "description": "Solo períodos abiertos. Conserva fila y auditoría; libera horas. CERRADO devuelve 409."
-          },
-          "response": []
-        },
-        {
-          "name": "Desactivar docente",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/coordinator/teachers/{{teacher_id}}",
-            "description": "Desactiva conservando ficha e historia. PATCH estado=INACTIVO tiene el mismo efecto."
           },
           "response": []
         }

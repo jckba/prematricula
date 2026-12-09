@@ -114,29 +114,30 @@ class MultiCampusBackendTest extends TestCase
         $this->assertSame('El estudiante no pertenece a la sede seleccionada.', $foreignStudent['errors'][0]['message']);
     }
 
-    public function test_public_valle_registration_is_inactive_until_coordinator_activation(): void
+    public function test_public_valle_registration_uses_original_active_state_and_login_flow(): void
     {
         $this->post('/register', [
             'campus' => CampusCode::VALLE->value,
             'codigo_universitario' => '9876543210',
             'nombres' => 'Estudiante',
-            'apellidos' => 'Pendiente',
-            'correo_institucional' => 'campus.pending@unitru.edu.pe',
+            'apellidos' => 'Valle',
+            'correo_institucional' => 'campus.valle@unitru.edu.pe',
         ])->assertRedirect('/login');
 
-        $account = User::query()->where('correo_institucional', 'campus.pending@unitru.edu.pe')->firstOrFail();
-        $this->assertSame(RecordStatus::INACTIVO, $account->estado);
-        $this->assertSame(RecordStatus::INACTIVO, $account->student->estado);
+        $account = User::query()->where('correo_institucional', 'campus.valle@unitru.edu.pe')->firstOrFail();
+        $this->assertSame(RecordStatus::ACTIVO, $account->estado);
+        $this->assertSame(RecordStatus::ACTIVO, $account->student->estado);
         $this->assertSame(CampusCode::VALLE, $account->student->campus->codigo);
 
-        $this->postJson('/api/v1/login', ['identifier' => $account->correo_institucional, 'password' => '9876543210'])->assertUnauthorized();
+        $this->postJson('/api/v1/login', ['identifier' => $account->correo_institucional, 'password' => '9876543210'])
+            ->assertOk()->assertJsonPath('data.user.estudiante.sede.codigo', CampusCode::VALLE->value);
         $this->assertNotNull($account->student->campus_id);
     }
 
     public function test_legacy_public_registration_without_campus_remains_active_in_central(): void
     {
         $this->post('/register', [
-            'codigo_universitario' => 'CENTRAL00001',
+            'codigo_universitario' => '0123456789',
             'nombres' => 'Estudiante',
             'apellidos' => 'Central',
             'correo_institucional' => 'central.legacy@unitru.edu.pe',
@@ -174,15 +175,18 @@ class MultiCampusBackendTest extends TestCase
         $this->postJson('/api/v1/coordinator/accounts?campus=VALLE', $payload)->assertCreated()
             ->assertJsonPath('data.estudiante.sede.codigo', CampusCode::VALLE->value);
         $account = User::query()->where('correo_institucional', $payload['correo_institucional'])->firstOrFail();
-        $this->assertSame(RecordStatus::INACTIVO, $account->estado);
+        $this->assertSame(RecordStatus::ACTIVO, $account->estado);
+        $this->assertSame(RecordStatus::ACTIVO, $account->student->estado);
         $this->getJson('/api/v1/coordinator/accounts?campus=CENTRAL')->assertOk()
             ->assertJsonMissing(['correo_institucional' => $payload['correo_institucional']]);
         $this->getJson('/api/v1/coordinator/accounts?campus=VALLE')->assertOk()
             ->assertJsonFragment(['correo_institucional' => $payload['correo_institucional']]);
 
+        $account->student->update(['estado' => RecordStatus::INACTIVO]);
+        $account->update(['estado' => RecordStatus::INACTIVO]);
         $this->patchJson('/api/v1/coordinator/accounts/'.$account->id.'?campus=VALLE', ['estado' => 'ACTIVO'])
             ->assertOk()->assertJsonPath('data.estado', RecordStatus::ACTIVO->value)
-            ->assertJsonPath('data.estudiante.estado', RecordStatus::ACTIVO->value);
+            ->assertJsonPath('data.estudiante.estado', RecordStatus::INACTIVO->value);
         $this->getJson('/api/v1/coordinator/accounts/'.$account->id.'?campus=CENTRAL')->assertNotFound();
     }
 

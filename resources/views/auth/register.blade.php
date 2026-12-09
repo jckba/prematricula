@@ -65,12 +65,11 @@
 
                 <div class="field">
                     <label for="register-campus">Sede</label>
-                    <select id="register-campus" name="campus" aria-describedby="valle-registration-notice" required>
+                    <select id="register-campus" name="campus" required>
                         <option value="CENTRAL" @selected(old('campus', 'CENTRAL') === 'CENTRAL')>Sede Central</option>
                         <option value="VALLE" @selected(old('campus') === 'VALLE')>Sede Valle</option>
                     </select>
                     @error('campus')<small class="field-error" role="alert">{{ $message }}</small>@enderror
-                    <p id="valle-registration-notice" class="notice notice-info" role="note" hidden>Tu registro en Sede Valle deber&#225; ser validado por el coordinador antes de que puedas iniciar sesi&#243;n y realizar tu prematr&#237;cula.</p>
                 </div>
 
                 <div class="field">

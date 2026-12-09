@@ -1,6 +1,6 @@
 # API REST v1
 
-Contrato OpenAPI 3.1: [OpenAPI](../OpenAPI/openapi.yaml). Colección ejecutable: [Postman](../OpenAPI/Prematricula.postman_collection.json). No existen endpoints de aprobación/rechazo. La especificación conserva 18 operaciones heredadas de docentes/carga docente que no están expuestas en `routes/api.php`; ApiContractTest reporta esta diferencia previa hasta que se reconcilie ese contrato ajeno a esta entrega.
+Contrato OpenAPI 3.1: [OpenAPI](../OpenAPI/openapi.yaml). Coleccion ejecutable: [Postman](../OpenAPI/Prematricula.postman_collection.json). Las rutas documentadas se cotejan con `routes/api.php`; las operaciones docentes retiradas en `353ab56` no pertenecen a la API vigente.
 
 ## Convenciones
 
@@ -21,9 +21,9 @@ Ejemplo de validación de campos:
 
 ```json
 {
-  "message": "Los datos enviados no son válidos.",
+  "message": "Los datos enviados no son v?lidos.",
   "errors": {
-    "teacher_id": ["La asignación supera el máximo semanal del docente en este período."]
+    "campus": ["El c?digo de sede no es v?lido."]
   }
 }
 ```
@@ -100,24 +100,6 @@ El siguiente catálogo se deriva de la especificación cotejada contra Laravel. 
 | GET | `/api/v1/coordinator/pre-enrollments/{preEnrollment}/revisions/{revision}/receipt` | COORDINADOR | PDF histórico original; revisión debe pertenecer a la solicitud |
 | GET | `/api/v1/coordinator/pre-enrollments` | COORDINADOR | Consultar registros, no una bandeja de aprobación |
 | GET | `/api/v1/coordinator/pre-enrollments/{preEnrollment}` | COORDINADOR | Consultar registros, no una bandeja de aprobación |
-| GET | `/api/v1/coordinator/teachers` | COORDINADOR | Consultar docentes, búsqueda literal y paginación |
-| POST | `/api/v1/coordinator/teachers` | COORDINADOR | Registrar docente sin crear cuenta de acceso |
-| GET | `/api/v1/coordinator/teachers/{teacher}` | COORDINADOR | Consultar docente |
-| PATCH | `/api/v1/coordinator/teachers/{teacher}` | COORDINADOR | Actualizar perfil o desactivar docente |
-| PUT | `/api/v1/coordinator/teachers/{teacher}` | COORDINADOR | Actualizar perfil o desactivar docente |
-| DELETE | `/api/v1/coordinator/teachers/{teacher}` | COORDINADOR | Desactivar docente conservando su ficha y asignaciones |
-| GET | `/api/v1/coordinator/teaching-assignments` | COORDINADOR | Consultar asignaciones vigentes |
-| POST | `/api/v1/coordinator/teaching-assignments` | COORDINADOR | Distribuir horas semanales entre docentes |
-| GET | `/api/v1/coordinator/teaching-assignments/{assignment}` | COORDINADOR | Consultar asignación vigente |
-| PATCH | `/api/v1/coordinator/teaching-assignments/{assignment}` | COORDINADOR | Modificar horas asignadas |
-| PUT | `/api/v1/coordinator/teaching-assignments/{assignment}` | COORDINADOR | Modificar horas asignadas |
-| DELETE | `/api/v1/coordinator/teaching-assignments/{assignment}` | COORDINADOR | Dar de baja lógica una asignación de período abierto |
-| GET | `/api/v1/coordinator/teaching-assignments/{assignment}/history` | COORDINADOR | Auditoría paginada, incluidas asignaciones dadas de baja |
-| GET | `/api/v1/coordinator/academic-periods/{period}/teaching-load` | COORDINADOR | Resumen completo de horas, cobertura y excesos del período |
-| GET | `/api/v1/coordinator/academic-periods/{period}/teaching-load/teachers` | COORDINADOR | Carga semanal por docente |
-| GET | `/api/v1/coordinator/academic-periods/{period}/teaching-load/courses` | COORDINADOR | Cobertura docente, pendientes y demanda estimada por curso |
-| GET | `/api/v1/coordinator/academic-periods/{period}/teaching-load/teachers/{teacher}` | COORDINADOR | Carga y cursos asignados a un docente por período |
-| GET | `/api/v1/coordinator/academic-periods/{period}/teaching-load/courses/{course}` | COORDINADOR | Docentes asignados y horas pendientes de un curso por período |
 | GET | `/api/v1/coordinator/accounts` | COORDINADOR | Listar cuentas estudiantiles |
 | POST | `/api/v1/coordinator/accounts` | COORDINADOR | Crear cuenta y perfil estudiantil |
 | GET | `/api/v1/coordinator/accounts/{account}` | COORDINADOR | Consultar identidad publica de la cuenta |
@@ -136,14 +118,13 @@ Las plantillas y exportación de malla usan XLSX genuino. La demanda exporta CSV
 
 - `GET /api/v1/campuses` es pÃºblico y devuelve Ãºnicamente `id`, `codigo` y `nombre` para el selector/registro.
 - En rutas de coordinaciÃ³n, `?campus=CENTRAL|VALLE` elige contexto administrativo. Si se omite, se usa CENTRAL; un cÃ³digo no reconocido devuelve 422. El coordinador autorizado puede cambiar entre sedes. El parÃ¡metro no autoriza por sÃ­ mismo una operaciÃ³n.
-- El campo `campus` solo se acepta en query string. En cuerpos JSON se rechaza. En rutas de estudiante, la sede procede del perfil autenticado y parÃ¡metros/encabezados no pueden cambiarla.
+- El campo `campus` solo se acepta en query string para el contexto administrativo y se rechaza en cuerpos JSON. El formulario web de registro puede enviarlo opcionalmente para asignar la sede inicial. En rutas de estudiante, la sede procede del perfil autenticado y parÃ¡metros/encabezados no pueden cambiarla.
 - Listados y recursos acadÃ©micos del coordinador se consultan dentro del contexto antes de paginar; recursos ajenos a ese contexto responden 404.
 - Todos los periodos y sus ventanas se resuelven dentro de la sede. La malla de cursos permanece compartida.
 - `GET /api/v1/coordinator/campus-summary?campus=CENTRAL&academic_period_id=123` devuelve `sede`, `periodo`, `periodo_disponible`, `estudiantes_registrados`, `estudiantes_activos`, `estudiantes_inactivos`, `prematriculas_enviadas`, `borradores`, `corrigiendo_prematricula_enviada` y `activos_sin_prematricula_registrada`. Los cuatro contadores que dependen del periodo son `null` si no hay periodo aplicable. Son estudiantes distintos y no equivalen a un padrÃ³n oficial de matrÃ­cula universitaria.
-- El registro web acepta `campus` opcional (`CENTRAL` por defecto). VALLE crea usuario y perfil `INACTIVO`; el login falla hasta validaciÃ³n del coordinador. El coordinador lista cuentas con el contexto elegido y activa una cuenta Valle con `PATCH /coordinator/accounts/{account}` y `{"estado":"ACTIVO"}`; la acciÃ³n activa tambiÃ©n el perfil Student. No se acepta traslado de sede por ediciÃ³n.
+- El registro web acepta `campus` opcional (`CENTRAL` por defecto). Ambas sedes conservan validaciones, estados de cuenta y condiciones de inicio de sesi?n originales. La sede se asigna al crear el perfil y no se cambia en la edici?n ordinaria.
 - ValidaciÃ³n e importaciÃ³n de historial mantienen las columnas Excel actuales. Ambas solicitudes deben enviar el mismo contexto `campus`; el periodo se resuelve por sede+cÃ³digo y la huella incluye sede. Lotes de auditorÃ­a estÃ¡n aislados por sede.
 - Las revisiones nuevas incluyen sede en su snapshot y la constancia la lee de esa evidencia. Snapshots/PDF histÃ³ricos sin sede se mantienen sin cambios.
 
-El período estudiantil se determina en backend; no enviar student_id ni academic_period_id para elegir propietario/destino de una prematrícula. POST de curso devuelve data.detail_id. Las asignaciones docentes conservan vínculos: PATCH/PUT solo actualizan horas; para otro docente/curso/período se da de baja y se crea otra en planificación.
 
 Los estados APROBADA/RECHAZADA solo permiten lectura histórica. La validación académica de una revisión se interpreta separadamente del estado operativo ENVIADA y nunca como aprobación de coordinación. Ver [BUSINESS_RULES.md](BUSINESS_RULES.md).

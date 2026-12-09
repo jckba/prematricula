@@ -44,7 +44,7 @@ class AcademicConsultationController extends Controller
         abort_unless($student->campus_id === $campus->id, 404);
         $period = AcademicPeriod::findOrFail($request->integer('academic_period_id'));
         abort_unless($period->campus_id === $campus->id, 404);
-        $histories = $student->academicHistories()->with(['course:id,codigo,nombre', 'academicPeriod:id,codigo'])
+        $histories = $student->academicHistories()->with(['course:id,codigo,nombre', 'academicPeriod:id,codigo,campus_id', 'academicPeriod.campus'])
             ->whereHas('academicPeriod', fn (Builder $query) => $query->where('campus_id', $campus->id)->where('fecha_inicio', '<', $period->fecha_inicio->toDateString()))
             ->orderByDesc(AcademicPeriod::query()->select('fecha_inicio')->whereColumn('academic_periods.id', 'academic_histories.academic_period_id'))
             ->orderByDesc('id')

@@ -40,18 +40,16 @@ class AccountController extends Controller
     {
         $data = $request->validated();
         $campus = app(CampusContext::class)->fromRequest($request);
-        $pendingValidation = $campus->codigo->value === 'VALLE';
-
-        $account = DB::transaction(function () use ($data, $campus, $pendingValidation): User {
+        $account = DB::transaction(function () use ($data, $campus): User {
             $account = User::create([
                 'correo_institucional' => $data['correo_institucional'],
                 'password' => $data['password'],
                 'rol' => UserRole::ESTUDIANTE,
-                'estado' => $pendingValidation ? RecordStatus::INACTIVO : RecordStatus::ACTIVO,
+                'estado' => RecordStatus::ACTIVO,
             ]);
 
             $account->student()->create($data['estudiante'] + ['campus_id' => $campus->id,
-                'estado' => $pendingValidation ? RecordStatus::INACTIVO : RecordStatus::ACTIVO]);
+                'estado' => RecordStatus::ACTIVO]);
 
             return $account;
         });
@@ -71,11 +69,6 @@ class AccountController extends Controller
 
             if ($mustRevokeTokens) {
                 $account->tokens()->delete();
-            }
-
-            if ($account->student !== null && $account->student->campus->codigo->value === 'VALLE' &&
-                $account->estado === RecordStatus::ACTIVO && $account->student->estado === RecordStatus::INACTIVO) {
-                $account->student->update(['estado' => RecordStatus::ACTIVO]);
             }
 
             return $account;

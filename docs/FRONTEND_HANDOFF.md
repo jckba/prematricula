@@ -4,20 +4,18 @@
 
 - Cargar el catálogo con `GET /api/v1/campuses` (respuesta `data[]` con `id`, `codigo`, `nombre`). Esta ruta expone únicamente esos campos mínimos y es pública para el formulario de registro.
 - El selector del coordinador debe enviar `?campus=CENTRAL` o `?campus=VALLE` en todas las solicitudes administrativas dependientes de sede. Si se omite, backend asume CENTRAL. Un código inválido produce 422. No almacenar IDs numéricos como constantes.
-- Los formularios de registro pueden mandar `campus` con código; al omitirlo conservan CENTRAL. Si el usuario elige VALLE, mostrar aviso de que la solicitud queda pendiente de validación y no habrá acceso académico hasta su aprobación. El backend devuelve el mensaje de recepción, pero la pantalla de registro sigue siendo MVC existente.
-- Coordinación revisa cuentas VALLE en `GET /coordinator/accounts?campus=VALLE` y activa la cuenta mediante `PATCH /coordinator/accounts/{account}?campus=VALLE` con `{"estado":"ACTIVO"}`. Esto también activa el perfil Student. No hay endpoint de traslado.
-- Antes de activar una cuenta autodeclarada VALLE, el coordinador debe contrastarla con el padrón institucional oficial por el procedimiento administrativo vigente. El estado INACTIVO no guarda un motivo de pendiente separado de otras inactivaciones.
+- El formulario publico admite `campus` opcional y usa CENTRAL por defecto. Ambas sedes usan los estados y condiciones de acceso originales. La sede se fija al crear el perfil y no se cambia mediante la gestion ordinaria de cuentas.
 - `GET /coordinator/campus-summary?campus=VALLE[&academic_period_id=ID]` da los indicadores especificados en `API.md`. Cuando `periodo_disponible=false`, los cuatro indicadores de proceso son null; mostrarlos como no disponibles, no como cero.
 - No mostrar los contadores como padrón oficial de estudiantes matriculados. `estudiantes_registrados` refiere perfiles Student en el sistema.
 - La sede autenticada del estudiante no se elige en peticiones académicas: usar la información `sede` que devuelve `/me` y resources. No mandar un override `campus` en request body; se rechaza.
 
-El cliente consume /api/v1 con Bearer Sanctum. La etapa 02 no modifico el frontend, no incluye secciones/horarios/aulas ni cuentas docentes, y no genera grupos a partir de la demanda.
+El cliente consume /api/v1 con Bearer Sanctum. La etapa 02 no modifico el frontend, no incluye secciones/horarios/aulas, y no genera grupos a partir de la demanda.
 
 ## Contrato
 
 La especificación verificable es [OpenAPI 3.1](../OpenAPI/openapi.yaml); el catálogo completo está en [API.md](API.md). Usar `Accept: application/json` y `Authorization: Bearer <token>`. Para cargas usar FormData y dejar que el navegador construya Content-Type/boundary.
 
-La colección [Postman](../OpenAPI/Prematricula.postman_collection.json) incluye base_url (con /api/v1), student_token, director_token, secretary_token, academic_period_id, course_id, student_id, pre_enrollment_id y teacher_id. Los tokens/credenciales se distribuyen vacíos. Completar los identificadores por rol y password local; los tres Login guardan su token correspondiente. Las carpetas coordinadoras usan director_token; puede sustituirse por secretary_token. Hay una consulta explícita con el token de secretaría.
+La colección [Postman](../OpenAPI/Prematricula.postman_collection.json) incluye base_url (con /api/v1), student_token, director_token, secretary_token, academic_period_id, course_id, student_id, pre_enrollment_id. Los tokens/credenciales se distribuyen vacíos. Completar los identificadores por rol y password local; los tres Login guardan su token correspondiente. Las carpetas coordinadoras usan director_token; puede sustituirse por secretary_token. Hay una consulta explícita con el token de secretaría.
 
 No tratar los IDs de usuario y estudiante como intercambiables. Login devuelve identidad de usuario; el código universitario se mantiene como string. Un docente nunca se autentica.
 
@@ -37,8 +35,6 @@ No tratar los IDs de usuario y estudiante como intercambiables. Login devuelve i
 12. Consultar revisiones con paginación y descargar /revisions/{revision}/receipt para evidencia histórica.
 13. Coordinador busca estudiantes por código exacto o nombre, y consulta /students/{codigo}/academic?academic_period_id=...
 14. Consultar demanda, resumen, interesados y CSV. Mostrar siempre advertencia de estimación.
-15. Crear docentes y distribuir horas con /teaching-assignments. Mostrar límites del curso y del docente, pendientes y auditoría.
-16. Consultar /academic-periods/{period}/teaching-load y sus detalles por docente/curso.
 
 Los directorios y respuestas concretos de este recorrido se prueban en BackendHandoffTest. El PDF no se reconstruye desde el catálogo actual. Cambiar una preferencia de borrador no altera el registro vigente hasta reenviar.
 
@@ -79,7 +75,7 @@ Limitaciones deliberadas:
 | Migraciones desde base de pruebas vacía | Las 17 migraciones aplicadas correctamente. |
 | Seeders de demostración repetidos | Dos ejecuciones correctas; conservación de datos y rechazo en producción cubiertos por tests. |
 | Servidor del clon, peticiones HTTP por TCP | Login 200, /me autenticado 200 JSON y logout 200. Servidor detenido al finalizar. |
-| Flujo completo BackendHandoffTest, incluido en ambas suites | Login, malla y resultados XLSX, período, ventanas, registro, PDF, corrección, historial, demanda y carga docente. |
+| BackendHandoffTest | Login, malla y resultados XLSX, per?odo, ventanas, registro, PDF, correcci?n, historial y demanda. |
 | PDF | Poppler verifica una página A4; también se inspeccionó visualmente una constancia generada. |
 | Pint | Corrección aplicada y verificación completa sin diferencias. |
 | Larastan/PHPStan | Nivel 5, cero errores, sin baseline ni errores ignorados. |
@@ -104,8 +100,8 @@ No se detectaron fallos críticos pendientes en las verificaciones ejecutadas. Q
 - `coordinator-support.js` adjunta `campus` como query parameter en los endpoints administrativos de sede, incluidas escrituras, FormData y descargas. No lo agrega a cuerpos JSON. Las rutas `/courses`, `/coordinator/courses` y `/coordinator/curriculum` permanecen globales por la malla compartida; los endpoints `/student/*` no usan contexto de sede porque el backend deriva la sede del perfil autenticado.
 - La pantalla Inicio consume `GET /api/v1/coordinator/campus-summary?campus=...&academic_period_id=...`. Muestra contadores generales de perfiles Student y, con el periodo aplicable, los indicadores de proceso. `null` se representa como `No disponible`; no se convierte en cero. No existe periodo para Valle en la copia local y el dashboard muestra ese estado vacio.
 - El nuevo apartado coordinador `Importar historiales` usa `/coordinator/academic-history/validate` y `/coordinator/academic-history/import` bajo el contexto actual. La sede de destino queda visible; cambiar sede cierra la vista y elimina el archivo/fingerprint en memoria, por lo que se requiere una nueva validacion.
-- El alta administrativa usa la sede seleccionada como contexto del endpoint, pero no envia `campus` en el cuerpo. La vista muestra la sede de trabajo. El alta publica acepta `campus`, conserva Central por defecto y explica que Valle requiere validacion. El backend deja esas cuentas INACTIVAS.
-- El estado INACTIVO no diferencia pendiente de validacion de otras causas. La interfaz no etiqueta todas las cuentas inactivas como pendientes. Al activar una cuenta Valle pide confirmar la revision del padron oficial. El listado de cuentas aun no ofrece filtro de estado en la API; se puede cambiar de sede y consultar el estado visible, pero el filtro completo requiere soporte backend.
+- La gesti?n muestra el estado real de la cuenta y no permite modificar la sede mediante edici?n.
 - La malla curricular mantiene un catalogo compartido y la interfaz lo indica. La identidad visual usa los estilos actuales, con un control accesible por teclado y adaptable a pantalla estrecha.
 - Las constancias, consultas, periodos, ventanas, registros, cuentas, importaciones, estadisticas y demanda administrativa pasan por el wrapper contextual. Los recursos fuera del contexto no generan un segundo intento automatico en la otra sede.
-- Se mantiene como deuda tecnica preexistente la documentacion de 18 operaciones docentes heredadas mencionada en `API.md`.
+- El registro p?blico admite `campus` opcional con CENTRAL por defecto. Ambas sedes aplican las mismas validaciones, estados y condiciones de inicio de sesi?n originales.
+- La sede queda asignada al crear el perfil; la gesti?n ordinaria de cuentas no permite traslados.

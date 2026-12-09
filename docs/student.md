@@ -2,7 +2,7 @@
 
 ## Sede del estudiante
 
-La sede deriva del Student del usuario autenticado. El cliente no selecciona sede para las operaciones académicas, y manipular query, body o IDs de periodo no puede cambiar ese contexto. `/me` y resources académicos incluyen `sede` con `id`, `codigo` y `nombre`. Los estudiantes de VALLE creados por autorregistro permanecen INACTIVOS hasta validación administrativa; las prematrículas y revisiones históricas continúan disponibles conforme a autorización y sede.
+- La sede deriva del Student autenticado. El estudiante no puede elegir otra sede en operaciones academicas; `/me` y los recursos incluyen `sede`. Ambas sedes conservan los estados de registro e inicio de sesion originales; las solicitudes y revisiones se consultan bajo las autorizaciones existentes.
 
 La prematrícula es un registro, no una solicitud de aprobación individual. Para nuevas solicitudes: **BORRADOR → ENVIADA**. ENVIADA significa que el backend registró satisfactoriamente el envío y su constancia. No hay aprobación/rechazo posterior.
 

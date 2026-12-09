@@ -2,18 +2,7 @@ import { api, auth, login, logout, requireRole, homeFor } from './api';
 import { $, escape, flash, showError, busy, icon, label } from './ui';
 import { campusCode, saveCampusCode } from './campus-context';
 
-function setupRegistration() {
-    const form = $('#register-form');
-    const select = $('#register-campus');
-    const notice = $('#valle-registration-notice');
-    if (!form || !select || !notice) return;
-    const update = () => { notice.hidden = select.value !== 'VALLE'; };
-    select.addEventListener('change', update);
-    update();
-}
-
 async function startLogin() {
-    setupRegistration();
     const form = $('#login-form'); if (!form) return;
     if (auth.token()) {
         try {

@@ -25,14 +25,12 @@ class RegisteredUserController extends Controller
     {
         $data = $request->validated();
         $campus = Campus::query()->where('codigo', $data['campus'] ?? CampusCode::CENTRAL->value)->firstOrFail();
-        $pendingValidation = $campus->codigo === CampusCode::VALLE;
-
-        DB::transaction(function () use ($data, $campus, $pendingValidation): void {
+        DB::transaction(function () use ($data, $campus): void {
             $user = User::create([
                 'correo_institucional' => $data['correo_institucional'],
                 'password' => $data['codigo_universitario'],
                 'rol' => UserRole::ESTUDIANTE,
-                'estado' => $pendingValidation ? RecordStatus::INACTIVO : RecordStatus::ACTIVO,
+                'estado' => RecordStatus::ACTIVO,
             ]);
 
             Student::create([
@@ -41,13 +39,9 @@ class RegisteredUserController extends Controller
                 'codigo_universitario' => $data['codigo_universitario'],
                 'nombres' => $data['nombres'],
                 'apellidos' => $data['apellidos'],
-                'estado' => $pendingValidation ? RecordStatus::INACTIVO : RecordStatus::ACTIVO,
+                'estado' => RecordStatus::ACTIVO,
             ]);
         });
-
-        if ($pendingValidation) {
-            return redirect()->route('login')->with('status', 'Registro recibido. La sede Valle requiere validación administrativa antes de habilitar el acceso académico.');
-        }
 
         return redirect()
             ->route('login')

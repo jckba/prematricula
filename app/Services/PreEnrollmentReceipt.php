@@ -74,9 +74,10 @@ class PreEnrollmentReceipt
             'MANANA' => 'MAÑANA',
             'TARDE' => 'TARDE',
             'NOCHE' => 'NOCHE',
+            'SIN_PREFERENCIA' => 'SIN PREFERENCIA',
         ];
-        $prefTexts = array_map(fn (string $p): string => $prefLabels[$p] ?? $p, $preferenciasRaw);
-        $preferencia = ! empty($prefTexts) ? implode(', ', $prefTexts) : 'MAÑANA';
+        $prefTexts = array_map(fn (string $p): string => $prefLabels[$p] ?? 'SIN PREFERENCIA', $preferenciasRaw);
+        $preferencia = $prefTexts === [] ? 'SIN PREFERENCIA' : implode(', ', array_unique($prefTexts));
 
         $tz = $snapshot['timezone'] ?? config('academic.timezone', 'America/Lima');
         try {
@@ -125,20 +126,30 @@ class PreEnrollmentReceipt
         // Estilos dinámicos para garantizar exactamente 1 página A4 incluso con hasta 80 cursos
         $tableFontSize = '8pt';
         $tablePadding = '3pt 4pt';
+        $tableLineHeight = '1.05';
+        $detailsPadding = '1.2pt';
+        $detailsLineHeight = '1.25';
         $detailsMarginBottom = '7pt';
         $photoHeight = '68pt';
         $photoWidth = '58pt';
         $signaturesMarginTop = '42pt';
         $bottomSectionMarginTop = '38pt';
+        $signatureSpace = '38pt';
+        $qrSize = '60pt';
 
         if ($totalCursos > 40) {
             $tableFontSize = '3.5pt';
-            $tablePadding = '0.5pt 1pt';
+            $tablePadding = '0 1pt';
+            $tableLineHeight = '3pt';
+            $detailsPadding = '0.5pt';
+            $detailsLineHeight = '9pt';
             $detailsMarginBottom = '2pt';
             $photoHeight = '42pt';
             $photoWidth = '36pt';
             $signaturesMarginTop = '8pt';
             $bottomSectionMarginTop = '4pt';
+            $signatureSpace = '16pt';
+            $qrSize = '40pt';
         } elseif ($totalCursos > 20) {
             $tableFontSize = '5.5pt';
             $tablePadding = '1pt 2pt';
@@ -316,8 +327,9 @@ HTML;
             margin-bottom: {$detailsMarginBottom};
         }
         .details-table td {
-            padding: 1.2pt 0;
+            padding: {$detailsPadding} 0;
             font-size: 8.5pt;
+            line-height: {$detailsLineHeight};
             vertical-align: top;
         }
         .details-table .lbl {
@@ -345,7 +357,8 @@ HTML;
         .courses-table td {
             border-bottom: 0.5pt solid #cccccc;
             vertical-align: middle;
-            padding: 2.5pt 4pt;
+            padding: {$tablePadding};
+            line-height: {$tableLineHeight};
         }
         .courses-table .col-code {
             width: 75pt;
@@ -376,7 +389,7 @@ HTML;
             padding: 0 15pt;
         }
         .sig-space {
-            height: 38pt;
+            height: {$signatureSpace};
         }
         .sig-line {
             border-top: 1.2pt solid #000000;
@@ -414,10 +427,6 @@ HTML;
             margin-bottom: 5pt;
             background-color: #ffffff;
         }
-            margin-top: 2pt;
-            margin-bottom: 4pt;
-            background-color: #ffffff;
-        }
         .instructions-table {
             width: 100%;
             border-collapse: collapse;
@@ -430,8 +439,8 @@ HTML;
             border-right: 1px solid #cccccc;
         }
         .instructions-table .qr-col img {
-            width: 60pt;
-            height: 60pt;
+            width: {$qrSize};
+            height: {$qrSize};
             display: block;
             margin: 0 auto;
         }
@@ -533,6 +542,10 @@ HTML;
             <td class="val">{$periodo}</td>
         </tr>
         <tr>
+            <td class="lbl">PREFERENCIA:</td>
+            <td class="val">{$preferencia}</td>
+        </tr>
+        <tr>
             <td class="lbl">FECHA Y HORA DE EMISIÓN:</td>
             <td class="val">{$fechaHoraEmision}</td>
         </tr>
@@ -582,9 +595,9 @@ HTML;
 
         <table class="footer-table">
             <tr>
-                <td class="footer-left">🌐 https://unitru.edu.pe/</td>
-                <td class="footer-center">📞 44209020</td>
-                <td class="footer-right">📍 AV. JUAN PABLO II S/N URB. SAN ANDRES</td>
+                <td class="footer-left">https://unitru.edu.pe/</td>
+                <td class="footer-center">Tel. 44209020</td>
+                <td class="footer-right">AV. JUAN PABLO II S/N URB. SAN ANDRES</td>
             </tr>
         </table>
     </div>

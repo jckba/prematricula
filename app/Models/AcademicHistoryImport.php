@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property int $campus_id */
 #[Fillable(['created_by', 'campus_id', 'sha256', 'motivo', 'summary'])]
 class AcademicHistoryImport extends Model
 {

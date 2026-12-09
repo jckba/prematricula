@@ -50,7 +50,7 @@ El bootstrap de PHPUnit comprueba APP_ENV, driver y nombre efectivo de base ante
 
 Las pruebas de carreras usan dos procesos reales y reinician únicamente la base aislada, con una guardia adicional. No ejecutar suites simultáneas sobre esa base. No usar `migrate:fresh` sobre desarrollo o producción: la aplicación también prohíbe los comandos destructivos fuera del test aislado.
 
-`BackendHandoffTest` cubre login real, importaciones, período, ventanas, registro, PDF histórico, corrección, demanda y carga docente. `PreEnrollmentReceiptTest` verifica con Poppler texto, A4 y exactamente una página, también con nombres largos. `ApiContractTest` compara todas las rutas reales contra OpenAPI, comprueba referencias/variables y errores JSON.
+`BackendHandoffTest` cubre login real, importaciones, período, ventanas, registro, PDF histórico, corrección y demanda. `PreEnrollmentReceiptTest` verifica con Poppler texto, A4 y exactamente una página, también con nombres largos. `ApiContractTest` compara las rutas reales contra OpenAPI, comprueba referencias/variables y errores JSON. Las pruebas de docentes/carga docente se retiraron junto con sus controladores en `353ab56`.
 
 ## Calidad y CI
 

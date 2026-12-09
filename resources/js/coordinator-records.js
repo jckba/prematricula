@@ -68,10 +68,6 @@ export async function accounts(ctx) {
         if (!ctx.current()) return;
         openForm(create ? 'Registrar estudiante' : 'Editar acceso', fields, initial, async body => {
             if (create) body.password = body.estudiante.codigo_universitario;
-            if (!create && initial.estudiante?.sede?.codigo === 'VALLE' && initial.estado === 'INACTIVO' && body.estado === 'ACTIVO') {
-                const accepted = await confirmAction('Activar cuenta de Sede Valle', 'Antes de activar, comprueba la pertenencia institucional en el padr\u00f3n oficial. La activaci\u00f3n permitir\u00e1 iniciar sesi\u00f3n y acceder a los procesos habilitados de su sede.', 'Confirmar activaci\u00f3n');
-                if (!accepted) throw new Error('La activaci\u00f3n fue cancelada.');
-            }
             await ctx.request('/coordinator/accounts' + (create ? '' : '/' + initial.id), { method: create ? 'POST' : 'PATCH', body });
             if (ctx.current()) await list.load();
         }, create ? {

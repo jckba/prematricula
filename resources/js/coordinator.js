@@ -1,4 +1,4 @@
-import { icon } from './ui';
+import { icon, label } from './ui';
 import { downloadXlsx } from './xlsx';
 import { context, shell, esc } from './coordinator-support';
 import { accounts, students, periods, curriculum, enrollments } from './coordinator-records';

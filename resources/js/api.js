@@ -1,4 +1,4 @@
-import { clearCampusCode } from './campus-context';
+import { clearCampusCode } from './campus-context.js';
 
 const TOKEN_KEY = 'pm_token';
 const USER_KEY = 'pm_user';
